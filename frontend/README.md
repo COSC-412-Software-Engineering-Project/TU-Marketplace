@@ -1,56 +1,38 @@
-# Welcome to your Expo app 👋
+# TU Marketplace frontend
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Student marketplace mockup built with React Native, Expo SDK 58, TypeScript, and Expo Router.
 
-## Get started
+## Development
 
-1. Install dependencies
+Run from `frontend/`: `npm ci`, then `npm start`. Use `npm run android`, `npm run ios`, or `npm run web` for the corresponding target. The iOS simulator requires macOS.
 
-   ```bash
-   npm install
-   ```
+## Project structure
 
-2. Start the app
+- `src/app/index.tsx`: mockup, sample listings, search, category filters, listing details, and custom bottom navigation. Create, My Listings, and Profile currently show placeholders.
+- `src/app/_layout.tsx`: root Expo Router stack with its header hidden and the index screen registered.
+- `assets/images/`: configured app icon, Android adaptive icon layers, web favicon, and splash image, referenced by `app.json`.
+- `assets/expo.icon/`: configured iOS icon bundle; `icon.json` references the SVG and PNG in `Assets/`.
+- `app.json`: Expo identity, platform settings, icons, splash-screen and Router plugins, and experiments.
+- `package.json`: application entry point, dependencies, and development commands.
+- `package-lock.json`: locked dependency tree for reproducible installs with `npm ci`.
+- `tsconfig.json`: Expo TypeScript defaults, strict checking, source/asset aliases, and generated Expo type inclusion.
+- `.gitignore`: excludes installed dependencies, generated Expo/native/build files, and local environment files.
+- `.vscode/`: shared editor settings and Expo extension recommendation.
+- `.claude/settings.json`: existing Expo assistant plugin setting.
+- `AGENTS.md`: repository guidance for coding assistants.
+- `LICENSE`: existing license and attribution.
+- `.expo/`, `expo-env.d.ts`, and `node_modules/`: ignored local generated state, Expo type declarations, and installed dependencies.
 
-   ```bash
-   npx expo start
-   ```
+Only route screens and layouts belong in `src/app/`. Add shared components or hooks outside that directory when needed. The current bottom navigation lives inside the mockup; the removed starter tab components were not connected to it.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Validation
 
 ```bash
-npm run reset-project
+npx tsc --noEmit
+npx expo-doctor
+npx expo config --type public
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`npm run lint` invokes Expo's lint command. ESLint is not currently configured or declared as a dependency; initial setup can request installation. Do not accept that setup during a cleanup that must preserve dependencies.
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The template reset command was removed because it replaces application source with a blank starter. All dependency versions and configured branding assets were retained during cleanup.
