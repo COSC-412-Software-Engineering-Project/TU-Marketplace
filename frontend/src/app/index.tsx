@@ -181,28 +181,14 @@ export default function HomeScreen() {
           ) : tab === "Home" ? (
             <>
               <View style={styles.topRow}>
-                <View>
-                  <Text style={styles.brand}>TU Marketplace.</Text>
-                  <Text style={styles.brandCaption}>
-                    TOWSON STUDENT MARKETPLACE
-                  </Text>
-                </View>
+                <Text style={styles.brand}>TU Marketplace</Text>
                 <View style={styles.towsonPill}>
                   <Text style={styles.towsonText}>TOWSON 🐯</Text>
                 </View>
               </View>
-              <Text style={styles.headline}>
-                Campus finds.{"\n"}Student prices.
+              <Text style={styles.homeDescription}>
+                Buy and sell with Towson students.
               </Text>
-              <Text style={styles.subtitle}>Less spending. More living.</Text>
-              <View style={styles.yellowBanner}>
-                <Text style={styles.bannerTitle}>
-                  Pass it on. Make room for next.
-                </Text>
-                <Text style={styles.bannerText}>
-                  Your unused essential is someone's great find.
-                </Text>
-              </View>
               <View style={styles.searchBox}>
                 <Ionicons name="search-outline" size={20} color="#777" />
                 <TextInput
@@ -234,7 +220,7 @@ export default function HomeScreen() {
                 ))}
               </View>
               <View style={styles.sectionRow}>
-                <Text style={styles.sectionTitle}>Fresh on campus</Text>
+                <Text style={styles.sectionTitle}>Available Listings</Text>
                 <Text style={styles.count}>{filtered.length} items</Text>
               </View>
               {filtered.length === 0 ? (
@@ -361,19 +347,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 27,
+    marginBottom: 6,
   },
   brand: { fontSize: 23, fontWeight: "900", color: INK, letterSpacing: -1 },
-  brandCaption: {
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 1.2,
+  homeDescription: {
+    fontSize: 13,
     color: "#777",
-    marginTop: 3,
+    marginBottom: 18,
   },
   towsonPill: {
     borderWidth: 1,
-    borderColor: "#e4e4df",
+    borderColor: YELLOW,
+    backgroundColor: YELLOW,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -388,14 +373,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subtitle: { color: "#888", fontSize: 13, marginBottom: 21 },
-  yellowBanner: {
-    backgroundColor: YELLOW,
-    padding: 16,
-    borderRadius: 13,
-    marginBottom: 18,
-  },
-  bannerTitle: { fontSize: 15, fontWeight: "900", color: INK, marginBottom: 5 },
-  bannerText: { fontSize: 11, color: "#4d3b12" },
   searchBox: {
     height: 46,
     flexDirection: "row",
@@ -409,7 +386,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   searchInput: { flex: 1, fontSize: 12, color: INK },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 26 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 20 },
   chip: {
     paddingVertical: 9,
     paddingHorizontal: 12,
