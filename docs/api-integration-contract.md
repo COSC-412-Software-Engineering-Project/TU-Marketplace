@@ -1,7 +1,7 @@
 # TU Marketplace — Frontend/Backend API Integration Contract
 
 **Project:** TU Marketplace (COSC 412, Fall 2026, Team 3)
-**Version:** v1.2-draft (2026-11-16): adds the frontend lead's decisions FL-1 to FL-6 (§0). FL-6 sets the OpenAI API as the AI provider. Still awaiting team approval of the items in §12.2.
+**Version:** **v2.0, final implementation baseline (2026-11-16).** All decisions are final (§0). Only the items marked **[VERIFY]** remain open, and those are technical checks, not team decisions.
 **Applies to:** `frontend/` (Expo SDK 58, React Native 0.88, TypeScript), the planned `backend/` (Node.js + Express), and Supabase (Auth, PostgreSQL, Storage)
 **Authoritative specification:** Team 3 Project Report, UC-01 to UC-12 and REQ-01 to REQ-12
 **Companion documents:** [`database-specification.md`](./database-specification.md), [`team-implementation-plan.md`](./team-implementation-plan.md)
@@ -16,26 +16,53 @@ Every rule is tagged with where it comes from:
 |---|---|
 | **[REQ-xx]** | **Established.** Required by the project report. Not negotiable without changing the report. |
 | **[CODE]** | **Established.** How the existing frontend already behaves (file and line given). |
-| **[FL-x]** | **Decided by the frontend lead** (Franklin Bolanos, 2026-11-16). Final for the frontend. If marked "team approval", it still needs the full team's agreement because it affects other roles or departs from the report. |
-| **[PROPOSED]** | A technical decision this document recommends. The team should approve it. |
-| **[DECISION Dx]** | Still needs an explicit decision from the full team. All of them are listed in §12. |
+| **[FL-x] / [FINAL Dx]** | **A final decision** in the team's approved baseline (§0). |
+| **[BASELINE]** | A design rule of this approved baseline (error format, limits, algorithms). It changes only through §13. |
+| **[VERIFY]** | **A technical assumption still to be confirmed by the implementer** (Supabase or Expo behavior, SDK call shapes, model availability). If a check fails, the implementer proposes a fix through §13. The functionality doesn't change silently. |
 
 All file references under `src/` are relative to `frontend/`.
 
 ---
 
-## 0. Frontend lead decisions (approved 2026-11-16)
+## 0. Final decision baseline (2026-11-16)
 
-These are the frontend lead's decisions. They change **no endpoint URLs and nothing visible in the app.**
+The team has completed its decision process. **These decisions replace every earlier proposed default.** Nothing below changes the 12 use cases, the endpoint list, or the frontend's appearance and navigation.
 
-| ID | Decision | Where it applies | Full-team status |
-|---|---|---|---|
-| **FL-1** | **At least one photo is required** to create or save a listing. Maximum **8 photos**, **5 MB each**. The API enforces this, including when uploads fail (§5.4, §8.3). | §5.1, §5.4, §7 (endpoints 7–8), §8 | ⚠ **Needs team approval.** It is **stricter than REQ-07**, which lists images as an input "if provided" and only says to "allow image uploads" (REQ-07.5). The existing UI already requires a photo (`model.ts:48`). |
-| **FL-2** | **Search runs only when submitted:** the keyboard **Search** key, or tapping the existing search icon in the search box. Typing alone never calls the API or records history. On submit, the app calls `GET /listings` and `POST /search-history`. Changing the category chip re-runs `GET /listings` with the **last submitted** query and records nothing. | §7 (endpoints 4, 11), §9 | Frontend-only behavior. Endpoints are unchanged, so no team approval is needed. Shared with the API (R3) and AI (R4) owners for awareness. |
-| **FL-3** | **Owners may edit Sold listings. An edit never changes the status back to Available.** | §5.1, §7 (endpoints 8–9) | Consistent with REQ-08/10. The database spec enforces it with a trigger. No team approval needed. |
-| **FL-4** | **Photos use a public-read Supabase Storage bucket** for the class demonstration. **Anyone who has an image URL can view that image, even without a verified Towson account.** | §8.1, §8.4; database spec §6 | ⚠ The team should **acknowledge the privacy trade-off** (§8.4). No design change is needed from other roles. |
-| **FL-5** | **Device testing priority: iPhone with Expo Go.** Android testing is optional if time allows. | §8.1 notes; team plan §4 (R5), §6 | Testing scope only. No team approval needed. |
-| **FL-6** | **The AI provider is the OpenAI API**, billed to the frontend lead's personal OpenAI account. Express uses the official `openai` npm SDK, `OPENAI_API_KEY`, and a configurable `OPENAI_MODEL` (default `gpt-6-luna`). The recommendation architecture and fallback are unchanged. | §10.2–10.3, §11 | Provider settled. ⚠ How the AI developer tests real calls is still open (**D15**). |
+### 0.1 Finalized technical decisions
+
+| ID | Final decision | Where it applies |
+|---|---|---|
+| **FL-1** | **Every listing has 1 to 4 photos, each at most 5 MB.** This is enforced consistently by frontend validation, Express validation, database constraints, Storage bucket settings, and tests. It is stricter than REQ-07, which lists images "if provided". The team accepted that as a deliberate project rule (database spec X12). | §5.1, §5.4, §7 (endpoints 7–8), §8; database spec §3.5, §4, §6, §10 |
+| **FL-2** | **Search runs only when submitted:** the keyboard **Search** key, or tapping the existing search icon. Typing alone never calls the API or records history. On submit: `GET /listings` + `POST /search-history`. A category change re-runs `GET /listings` with the **last submitted** query and records nothing. | §7 (endpoints 4, 11), §9 |
+| **FL-3** | **Owners may edit Sold listings. Nothing can change a Sold listing back to Available.** | §5.1, §7 (endpoints 8–9); database spec §4.1 |
+| **FL-4** | **Public-read Supabase Storage bucket** for listing photos. **Anyone who has an image URL can view that image without a Towson account.** The privacy implications are documented in §8.4. | §8.1, §8.4; database spec §6 |
+| **FL-5** | **iPhone with Expo Go is the priority test target.** Android testing is optional if time allows. | §8.1; team plan §4, §6 |
+| **FL-6** | **OpenAI performs AI keyword expansion.** The official `openai` npm SDK runs in the backend only, with `OPENAI_API_KEY` and a configurable `OPENAI_MODEL` (default `gpt-6-luna`). The architecture and fallback are unchanged. | §10 |
+| **D1** | Express uses `supabase-js`, **forwarding the authenticated student's JWT** so RLS applies to every query. No service-role key is needed. | §2, §4.1 |
+| **D2** | Minimum password length is **8 characters**, set in Supabase and checked in the app. | §4 |
+| **D3** | A **simple email-verification confirmation page** is the Supabase Site URL. | §4.2 |
+| **D7** | The **frontend uploads photos directly to Supabase Storage**, and Express receives only URLs. | §8 |
+| **D9** | **The authenticated student's own listings are excluded** from AI recommendations. | §10.1 |
+| **D11** | **Listing IDs are sequential integers** in PostgreSQL. The API sends them as **strings** (`"42"`), which keeps the frontend's `id: string` type. **Student/user IDs stay UUIDs**, because Supabase Auth uses UUIDs. | §3, §5.1, §7; database spec §3–§5, §9 |
+| **D12** | PostgreSQL stores the **exact frontend display strings** (`'Like New'`, `'Dorm Supplies'`, `'Available'`). | §5.2; database spec §3–§4 |
+| **D13** | The required Expo-compatible frontend dependencies are approved: `@supabase/supabase-js`, `@react-native-async-storage/async-storage`, `expo-crypto`, plus anything Supabase's current Expo guide requires [VERIFY]. Install them with `npx expo install` when implementation starts. | team plan F1 |
+| **D15** | **The AI teammate gets a separate, restricted OpenAI API key**, delivered through a secure channel. Nobody else's key is shared. | §10.3 |
+
+### 0.2 Delegated assignments (decided by the responsible people, not by this document)
+
+| ID | Delegation |
+|---|---|
+| **T1** | **Franklin Bolanos owns the frontend and frontend authentication (role R1).** The classmates assign roles R2–R5 among themselves. This document names nobody else. |
+| **T3** | **The backend developers choose the backend language** (JavaScript or TypeScript). File names in this document use `.js` as placeholders; read `.ts` if TypeScript is chosen. |
+
+### 0.3 Process and presentation choices
+
+| ID | Choice |
+|---|---|
+| **T2** | Separate feature branches and reviewed pull requests. **November 24 is a flexible integration target**, not a hard freeze. |
+| **T4** | Develop and demonstrate **locally first** (Expo Go + Express on a laptop, Supabase in the cloud). Online hosting is optional. |
+| **T5** | Secrets live only in **Git-ignored `.env` files**. Sensitive values are transferred through a secure channel, never through Git, docs or group chats that store messages in plain text. |
+| **D14** | Prepare **both** a real Towson registration and **pre-confirmed backup accounts**. **The presentation sequence is chosen during rehearsals.** |
 
 ---
 
@@ -83,12 +110,12 @@ These are the frontend lead's decisions. They change **no endpoint URLs and noth
 
 **Established [REQ-02.2, REQ-07.5, REQ-11.4, REQ-12.3]:** Supabase Authentication handles login and logout. Supabase Storage handles images. Express calls the external AI service.
 
-**[PROPOSED] Routing rules:**
+**[BASELINE] Routing rules:**
 
 1. **All listing data, search history and recommendations go through Express.** The app never reads or writes the database tables directly. Validation and ownership checks then live in one place, and the OpenAI API key stays on the server (§10.3).
 2. **Authentication calls go from the app straight to Supabase Auth** (see §4). Express never sees a password.
 3. **Photo files go from the app straight to Supabase Storage** (see §8). Express receives only the resulting URLs.
-4. **[DECISION D1] How Express talks to the database:** Express uses `@supabase/supabase-js` with **the caller's own access token** forwarded on each request. RLS then applies to every query as a second safety net. Express needs only the project URL and the publishable key, so **no service-role (admin) key is needed anywhere**. The alternative is the `pg` package with a direct database connection string. That uses plain SQL, which the team may know better, but it bypasses RLS and needs a secret connection string.
+4. **[FINAL D1] How Express talks to the database:** Express uses `@supabase/supabase-js` with **the caller's own access token** forwarded on each request. RLS then applies to every query as a second safety net. Express needs only the project URL and the publishable key, so **no service-role (admin) key is needed anywhere**. The `pg` package with a direct connection string is **not** used, because it would bypass RLS.
 
 ---
 
@@ -96,18 +123,19 @@ These are the frontend lead's decisions. They change **no endpoint URLs and noth
 
 | Topic | Convention | Source |
 |---|---|---|
-| Base URL | `EXPO_PUBLIC_API_URL`, for example `http://192.168.1.23:3000/api/v1`. All paths below are relative to `/api/v1`. A phone cannot reach `localhost` on the laptop, so use the laptop's network IP. | [PROPOSED] |
-| Format | JSON in and out (`Content-Type: application/json`) | [PROPOSED] |
+| Base URL | `EXPO_PUBLIC_API_URL`, for example `http://192.168.1.23:3000/api/v1`. All paths below are relative to `/api/v1`. A phone cannot reach `localhost` on the laptop, so use the laptop's network IP. | [BASELINE] |
+| Format | JSON in and out (`Content-Type: application/json`) | [BASELINE] |
 | Auth header | `Authorization: Bearer <Supabase access token>` on every endpoint except `GET /health` | [REQ-03 to REQ-11 preconditions: "The student is logged in"] |
-| Field names | **camelCase**, exactly matching `Listing` in `src/listings/model.ts:6-20`. The database uses snake_case. Express converts between them. | [CODE] [PROPOSED] |
-| IDs | Strings. Listing IDs are UUIDs (see `database-specification.md` §7, discrepancy X3). | [CODE] `id: string` |
+| Field names | **camelCase**, exactly matching `Listing` in `src/listings/model.ts:6-20`. The database uses snake_case. Express converts between them. | [CODE] [BASELINE] |
+| Listing IDs | **[FINAL D11]** Sequential integers in the database (`bigint` identity: 1, 2, 3…). **The JSON always carries them as strings** (`"id": "42"`), so the frontend's `id: string` stays unchanged. In URLs: `/listings/42`. A path `:id` must match `^[1-9][0-9]{0,17}$`, or the API returns `400 VALIDATION_ERROR` ("Invalid listing id."). Express converts with `String(row.listing_id)` on output and `Number(req.params.id)` on input. Values stay far below `Number.MAX_SAFE_INTEGER`. | [FINAL D11] [CODE] `id: string` |
+| User IDs | **UUID strings** from Supabase Auth (`sellerId`, `GET /me` `id`), unchanged | [FINAL D11] |
 | Timestamps | ISO-8601 UTC strings, for example `"2026-11-01T12:00:00Z"` | [CODE] `createdAt: string` |
 | Money | JSON number with at most 2 decimals (`240`, `14.5`, `0`). Stored as `NUMERIC(8,2)`. | [REQ-07.4] [CODE] `model.ts:42` |
 | Enum values | **The exact display strings** the frontend uses (§5.2), case-sensitive | [CODE] `model.ts:1-5` |
-| Missing optional values | Responses send **`null`** and never leave the key out. Requests may send `null` or omit the key. | [PROPOSED] |
+| Missing optional values | Responses send **`null`** and never leave the key out. Requests may send `null` or omit the key. | [BASELINE] |
 | Unknown request fields | Ignored. `id`, `sellerId`, `status`, `createdAt`, `updatedAt` in a create/edit body are **ignored**, never trusted. | [CODE] `tests/listings.test.cjs:40-46` |
 
-### 3.1 Standard error response [PROPOSED]
+### 3.1 Standard error response [BASELINE]
 
 Every `4xx`/`5xx` response has this shape:
 
@@ -152,21 +180,21 @@ The frontend uses the `supabase-js` client (`src/lib/supabase.ts`, new). **There
 |---|---|---|---|
 | Register | REQ-01.1-5 | `supabase.auth.signUp({ email, password })` | Before calling, the app checks that the email ends in `@students.towson.edu` (REQ-01.2) and validates the password (REQ-01.3). With "Confirm email" on, Supabase sends the verification email and returns **no session**. The app shows "Check your Towson email to verify your account." |
 | Reject already-registered email | REQ-01.4 | Same call | **Verify during the spike:** with email confirmation on, Supabase does not return an error for an existing address, to avoid revealing which emails exist. It returns a user whose `identities` array is empty. The app treats `data.user?.identities?.length === 0` as "This email is already registered. Log in instead." |
-| Resend verification | REQ-01.7, UC-01 alternate path (expired) | `supabase.auth.resend({ type: 'signup', email })` | Button on the "check your email" message [PROPOSED P1] |
+| Resend verification | REQ-01.7, UC-01 alternate path (expired) | `supabase.auth.resend({ type: 'signup', email })` | Button on the "check your email" message [BASELINE, P1] |
 | Log in | REQ-02.1-4 | `supabase.auth.signInWithPassword({ email, password })` | Success returns a session (access + refresh token). Error `email_not_confirmed` → "Verify your email first" (REQ-02.3). Any other credential error → "Incorrect email or password." It must not say which one is wrong (REQ-02.5). |
 | Keep session / refresh | REQ-02.4 | Client options `{ auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }` plus `onAuthStateChange` | Follow Supabase's current Expo/React Native quickstart for the exact setup, including starting and stopping auto-refresh when the app goes to the background. |
 | Get token for Express | REQ-03 to REQ-11 | `(await supabase.auth.getSession()).data.session?.access_token` | Attached by `src/api/client.ts` (new) to every request |
 | Current user ID | replaces `MOCK_USER_ID` (`model.ts:29`) | `session.user.id` | Used where `MOCK_USER_ID` is used today: `index.tsx:52, 58, 95, 102, 166, 176` |
 | Log out | REQ-12.1-7 | `await supabase.auth.signOut()` | If `error` is returned, show "Logout failed. Try again." and stay logged in (REQ-12.7). On success, the auth listener clears state and shows the login screen (REQ-12.4-5). |
 
-**Password rules [DECISION D2]:** REQ-01.3 says "password security requirements" without defining them. Proposed: at least 8 characters, set in the Supabase dashboard (Auth → Providers → Email, or Auth → Policies, depending on the dashboard version). The app checks the same minimum before calling `signUp`.
+**Password rules [FINAL D2]:** REQ-01.3 says "password security requirements" without defining them. Final rule: **at least 8 characters**, set in the Supabase dashboard (Auth → Providers → Email, or Auth → Policies, depending on the dashboard version). The app checks the same minimum before calling `signUp`.
 
-**Towson-only enforcement [REQ-01.2], in two layers [PROPOSED]:**
+**Towson-only enforcement [REQ-01.2], in two layers [BASELINE]:**
 
 1. The app rejects other domains before calling Supabase, with a friendly message.
 2. The database rejects them too. The `profiles` table only accepts `@students.towson.edu` emails, and a trigger creates a profile row whenever Supabase creates a user. If the email is wrong, the insert fails, so the sign-up fails. See `database-specification.md` §4.1. This also blocks anyone who calls Supabase directly and skips the app.
 
-### 4.1 How Express checks a token [PROPOSED]
+### 4.1 How Express checks a token [BASELINE]
 
 `backend/src/middleware/requireAuth.js` (new) does the following on every protected route:
 
@@ -177,9 +205,9 @@ The frontend uses the `supabase-js` client (`src/lib/supabase.ts`, new). **There
 
 `sellerId` is **always** `req.user.id`. Express never accepts it from the client.
 
-### 4.2 Email verification link [DECISION D3]
+### 4.2 Email verification link [FINAL D3]
 
-The verification email contains a link. Clicking it confirms the account on Supabase's servers first, then redirects to the project's **Site URL**. We are not building deep links. Proposed: point the Site URL at a simple page that says "Email verified — return to TU Marketplace and log in", then log in in the app. Even if the redirect page fails to load, the account is already verified.
+The verification email contains a link. Clicking it confirms the account on Supabase's servers first, then redirects to the project's **Site URL**. We are not building deep links. **Final:** the Site URL points to a **simple confirmation page** that says "Email verified — return to TU Marketplace and log in". The student then logs in in the app. Even if the redirect page fails to load, the account is already verified. Where the page is hosted is an implementation detail for the database/Supabase owner, for example any free static page. [VERIFY that the link works from a Towson inbox on iPhone.]
 
 ---
 
@@ -191,14 +219,14 @@ This is **compatible with the frontend type `Listing` in `src/listings/model.ts:
 
 | Field | JSON type | Always present | Set by | Rule / source |
 |---|---|---|---|---|
-| `id` | string (UUID) | yes | server | [CODE] `id: string` |
-| `sellerId` | string (UUID) | yes | server, from the token | [REQ-07.6] |
-| `title` | string | yes | client | trimmed, 1–100 chars [REQ-07.2] [PROPOSED limit] |
-| `description` | string | yes | client | trimmed, 1–2000 chars [REQ-07.2] [PROPOSED limit] |
+| `id` | string (**integer as text**, for example `"42"`) | yes | server (database identity) | [FINAL D11] [CODE] `id: string` |
+| `sellerId` | string (UUID) | yes | server, from the token | [REQ-07.6] [FINAL D11] |
+| `title` | string | yes | client | trimmed, 1–100 chars [REQ-07.2] [BASELINE limit] |
+| `description` | string | yes | client | trimmed, 1–2000 chars [REQ-07.2] [BASELINE limit] |
 | `price` | number | yes | client | ≥ 0, at most 2 decimals, ≤ 999999.99 [REQ-07.4] |
 | `category` | string enum | yes | client | §5.2 [REQ-07.2] |
 | `condition` | string enum | yes | client | §5.2 [REQ-07.2] |
-| `images` | string[] | yes | client (Storage URLs, or preserved existing URLs) | ordered, `[0]` is the cover, **1–8 items** [CODE] [FL-1]. Acceptance rules in §8.3. |
+| `images` | string[] | yes | client (Storage URLs, or preserved existing URLs) | ordered, `[0]` is the cover, **1–4 items, each file ≤ 5 MB** [FL-1]. Acceptance rules in §8.3. |
 | `preferredMeetupLocation` | string enum | yes | client | §5.2 [REQ-07.2] |
 | `contactEmail` | string \| null | yes (nullable) | client | listing-specific contact [REQ-06.3, REQ-07.3] |
 | `contactPhone` | string \| null | yes (nullable) | client | listing-specific contact [REQ-06.3, REQ-07.3] |
@@ -210,7 +238,7 @@ Example:
 
 ```json
 {
-  "id": "0b6a8f3e-5d2c-4f19-8e7a-1c3d5b7f9a20",
+  "id": "42",
   "sellerId": "7f9d2c1e-3b4a-4c8e-9a51-2f0e6d7b8c90",
   "title": "Study Laptop",
   "description": "Works great for coursework. Charging cable included.",
@@ -266,13 +294,13 @@ This is exactly what `parseDraft()` returns (`model.ts:59-68`). The TypeScript t
 
 | Field | Rule | `fields` message |
 |---|---|---|
-| `title` | non-empty after trim; ≤ 100 chars [PROPOSED] | `Enter a title.` |
-| `description` | non-empty after trim; ≤ 2000 chars [PROPOSED] | `Describe your item.` |
+| `title` | non-empty after trim; ≤ 100 chars [BASELINE] | `Enter a title.` |
+| `description` | non-empty after trim; ≤ 2000 chars [BASELINE] | `Describe your item.` |
 | `price` | number, finite, ≥ 0, ≤ 999999.99, at most 2 decimals | `Enter a nonnegative price with up to two decimal places.` |
 | `category` | one of §5.2 | `Select a category.` |
 | `condition` | one of §5.2 | `Select an item condition.` |
 | `preferredMeetupLocation` | one of §5.2 | `Select a preferred meetup location.` |
-| `images` | **[FL-1]** An array of **1 to 8** strings, no duplicates. Every entry must pass the acceptance rules in §8.3: either an uploaded photo in the caller's own Storage folder that **actually exists**, or (when editing) a photo the listing already has. | Empty or missing → `Add at least one photo.` · More than 8 → `You can add up to 8 photos.` · Local URI, foreign URL or another user's folder → `Photos must be uploaded from this app before saving.` · Upload not found in Storage → `One or more photos didn't finish uploading. Please add them again.` |
+| `images` | **[FL-1]** An array of **1 to 4** strings, no duplicates. Every entry must pass the acceptance rules in §8.3: either an uploaded photo in the caller's own Storage folder that **actually exists**, or (when editing) a photo the listing already has. | Empty or missing → `Add at least one photo.` · More than 4 → `You can add up to 4 photos.` · Local URI, foreign URL or another user's folder → `Photos must be uploaded from this app before saving.` · Upload not found in Storage → `One or more photos didn't finish uploading. Please add them again.` |
 | contact rule | at least one of `contactEmail` / `contactPhone` is non-empty (error key `contactEmail`) | `Provide an email address or phone number.` |
 | `contactEmail` | `null`/empty, or matches `^[^\s@]+@[^\s@]+\.[^\s@]+$` | `Enter a valid email address.` |
 | `contactPhone` | `null`/empty, or matches `^\+?[\d\s().-]+$` with 10–15 digits | `Enter a phone number with 10–15 digits; a country code is optional.` |
@@ -301,7 +329,7 @@ Empty or whitespace-only contact strings are stored as `null`.
 
 ### 6.1 Categories and meetup locations: why the endpoints exist but the app doesn't need them yet
 
-The frontend hard-codes both lists (`model.ts:1-3`). It uses them in the chips (`index.tsx:236`) and the form dropdowns (`ListingForm.tsx:92, 107`). **[PROPOSED] To keep frontend changes minimal for Nov 30, the app keeps its constants.** The database is seeded with exactly the same strings, and a backend test asserts that `GET /categories` and `GET /meetup-locations` return them in the same order. Switching the app to load the lists from the API is a P2 improvement.
+The frontend hard-codes both lists (`model.ts:1-3`). It uses them in the chips (`index.tsx:236`) and the form dropdowns (`ListingForm.tsx:92, 107`). **[BASELINE] To keep frontend changes minimal for Nov 30, the app keeps its constants.** The database is seeded with exactly the same strings, and a backend test asserts that `GET /categories` and `GET /meetup-locations` return them in the same order. Switching the app to load the lists from the API is a P2 improvement.
 
 ---
 
@@ -362,7 +390,7 @@ The frontend hard-codes both lists (`model.ts:1-3`). It uses them in the chips (
 |---|---|---|---|
 | `q` | string | no | Trimmed. If empty, it is ignored (browse mode, REQ-04.2). Case-insensitive substring match on `title` **or** `description` [REQ-04.3]. Max 200 chars. |
 | `category` | string enum | no | One of the §5.2 categories. Omit for "All". Invalid → `400`. |
-| `limit` | integer | no | Default 50, max 100. **No pagination for Nov 30** [PROPOSED]. |
+| `limit` | integer | no | Default 50, max 100. **No pagination for Nov 30** [BASELINE]. |
 
 **Sort:** `createdAt` newest first.
 
@@ -407,9 +435,13 @@ An empty result is `200` with `"items": []`. The frontend shows its existing "No
 - RLS produces this behavior automatically (`database-specification.md` §5).
 
 **Response `200`:** one Listing (§5.1).
-**Errors:** `400` (malformed UUID), `401`, `404`.
+**Errors:** `400` (`:id` is not a positive integer, §3), `401`, `404`.
 
-**Frontend use [PROPOSED P1]:**
+**About integer IDs [FINAL D11]:** sequential IDs can be guessed (`/listings/41`, `/listings/43`…). That is safe here, because every endpoint requires login, and RLS returns a Sold listing only to its owner. Anyone else gets the same `404` as for an ID that doesn't exist. Nothing about the listing leaks.
+
+**Visible side effect, acknowledged:** `ListingDetails.tsx:42` shows "Sample listing with fictional contact details" only when `id` starts with `demo-`. Real listings, including seeded ones, now have integer IDs, so the hint appears **only in mock mode** (`EXPO_PUBLIC_USE_MOCK_API=true`, which keeps the `demo-` IDs from `mock-data.ts`). The frontend code is unchanged. Seeded demo listings in the real database use fictional `example.com` contacts, which the demo script should mention.
+
+**Frontend use [BASELINE, P1]:**
 1. Details opens instantly from the list object (no change to `index.tsx:140-145`).
 2. It then calls this endpoint in the background.
 3. If the result is `404`, it shows "This listing is no longer available" and a back button (UC-06 alternate path).
@@ -464,7 +496,7 @@ An empty result is `200` with `"items": []`. The frontend shows its existing "No
 - Any `status` field in the request body is ignored. The `UPDATE` statement never includes the `status` column.
 - The database trigger also rejects Sold → Available (database spec §4.1), as a second safety net.
 
-**Photo rule [FL-1]:** the final `images` array must contain **1 to 8** entries. Each one is either:
+**Photo rule [FL-1]:** the final `images` array must contain **1 to 4** entries. Each one is either:
 - a photo **this listing already has**, kept exactly as returned by the API, including seeded Unsplash URLs (§8.3, rule B), or
 - a new upload that exists in the caller's folder (rule A).
 
@@ -596,13 +628,14 @@ Backend algorithm: §10.
 
 **Established [REQ-07.5]:** image uploads use Supabase Storage. **[CODE]** The picker returns local device URIs (`ListingForm.tsx:56-69`), and the first image is the cover (`ListingForm.tsx:96`).
 
-### 8.1 Recommended flow: the app uploads directly to a public-read bucket [FL-4 bucket; DECISION D7 upload path]
+### 8.1 Upload flow: the app uploads directly to a public-read bucket [FL-4, FINAL D7]
 
 ```
 User taps "Create Listing" / "Save Changes"
   │
   ├─ 1. Client validation (validateDraft) passes, as it does today. This already requires ≥ 1 photo (model.ts:48).
-  │      New client checks [FL-1]: at most 8 photos, each ≤ 5 MB (asset.fileSize from the picker, when present)
+  │      New client checks [FL-1]: at most 4 photos (the picker's selection limit is set to the remaining slots),
+  │      each ≤ 5 MB (asset.fileSize from the picker; [VERIFY] that fileSize is reported on iPhone)
   │
   ├─ 2. For each image in draft.images, in order:
   │      • already starts with "https://"  → keep it unchanged (an existing photo of this listing,
@@ -625,7 +658,7 @@ User taps "Create Listing" / "Save Changes"
   - **Note:** `getPublicUrl()` returns a URL **even if the upload failed**. That's why the server confirms the file really exists (§8.3, rule A).
 - **Who may upload or delete:** only a logged-in user, and only inside the folder named after their own user ID (`database-specification.md` §6). Viewing needs no login (§8.4).
 - **Content type:** use `asset.mimeType` from the picker. That means keeping it at `ListingForm.tsx:63`, which currently discards everything except `uri` (item D4 in `frontend-implementation-audit.md`). Fall back to `image/jpeg`.
-- **UUID for the file name:** use a generator available in Expo Go, for example `randomUUID()` from `expo-crypto`. Hermes may not provide `crypto.randomUUID`. [VERIFY; package list in team plan D13]
+- **UUID for the file name:** use `randomUUID()` from `expo-crypto` (approved in D13). Hermes may not provide `crypto.randomUUID`. [VERIFY in Expo Go.] **Photo file names stay random UUIDs even though listing IDs are now sequential integers (D11).** That keeps public photo URLs unguessable (FL-4).
 - **[VERIFY ON DAY 1, on iPhone with Expo Go (FL-5)]:**
   - That `fetch(fileUri).arrayBuffer()` works for picker URIs. Supabase's Expo guide also shows a base64 approach if it doesn't.
   - What `mimeType` and `fileSize` the iPhone picker returns. iPhones may produce HEIC, which Expo Go on iPhone displays. **Android is optional (FL-5)**, so HEIC on Android is not a Nov 30 concern.
@@ -648,21 +681,31 @@ PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/listing-images/`
 OWN_PREFIX    = PUBLIC_PREFIX + `${req.user.id}/`
 ```
 
-**Step 1: shape.** `images` must be an array of 1–8 strings with no duplicates. Otherwise → `400 fields.images` (§5.4 messages).
+**Step 1: shape.** `images` must be an array of 1–4 strings with no duplicates. Otherwise → `400 fields.images` (§5.4 messages).
 
 **Step 2: classify each entry, in order.**
 
 | Rule | Applies to | Accepted when | Stored `image_url` | Stored `storage_path` |
 |---|---|---|---|---|
-| **B: keep existing** | **edit only** (`PUT`) | The string **exactly equals** one of this listing's current `listing_images.image_url` values (loaded in endpoint 8, step 1) | unchanged | **copied from the existing row** (`NULL` for seeded Unsplash photos; `<userId>/<file>` for earlier uploads) |
-| **A: new upload** | create and edit | 1) it starts with `OWN_PREFIX`; 2) the rest of the string matches `^[A-Za-z0-9-]+\.(jpg\|jpeg\|png\|webp\|heic\|heif)$` (no subfolders, no `..`, no query string); **and** 3) **the file exists**: a `HEAD` request to the public URL returns `200` within 5 seconds (checks run in parallel) | the URL as sent | the URL with `PUBLIC_PREFIX` removed, so `"<userId>/<uuid>.jpg"` |
+| **B: keep existing** | **edit only** (`PUT`) | The string **exactly equals** one of this listing's current `listing_images.image_url` values (loaded in endpoint 8, step 1) | unchanged | **copied from the existing row**, together with its `size_bytes` (`NULL` for seeded Unsplash photos; `<userId>/<file>` for earlier uploads) |
+| **A: new upload** | create and edit | 1) it starts with `OWN_PREFIX`; 2) the rest of the string matches `^[A-Za-z0-9-]+\.(jpg\|jpeg\|png\|webp\|heic\|heif)$` (no subfolders, no `..`, no query string); 3) **the file exists**: a `HEAD` request to the public URL returns `200` within 5 seconds (checks run in parallel); **and** 4) **its `Content-Length` is ≤ 5,242,880 bytes (5 MB)**, otherwise `"Each photo must be 5 MB or smaller."` | the URL as sent | the URL with `PUBLIC_PREFIX` removed, so `"<userId>/<uuid>.jpg"`. Also `size_bytes` = the `Content-Length`. |
 | *anything else* | | a local URI (`file://`, `ph://`, `content://`), any other website, another user's folder, a malformed path | rejected → `400 fields.images` | — |
 
 Rule B is checked first, so an existing photo is never re-checked or re-classified.
 
 **Step 3: minimum-one rule.** The count is checked **after** classification, on accepted entries only. One rejected entry fails the whole request, so **a listing is never saved with zero photos or with a photo that didn't upload.** This holds even when every upload failed and the client sent `[]`, or sent URLs from failed uploads.
 
-**Step 4: save.** Call `replace_listing_images(listing_id, urls[], paths[])` (database spec §4.1). The two arrays line up by position, and `paths[i]` may be `NULL`. Position `0` is the cover.
+**Step 4: save.** Call `replace_listing_images(listing_id, urls[], paths[], sizes[])` (database spec §4.1), with `listing_id` as an integer. The three arrays line up by position. `paths[i]` and `sizes[i]` may be `NULL` (seeded photos). Position `0` is the cover.
+
+**Where the 1–4 photo / 5 MB rule is enforced [FL-1]:**
+
+| Layer | Enforces |
+|---|---|
+| Frontend validation | 1–4 photos, each ≤ 5 MB, before any upload (§8.1). The existing ≥ 1 check is at `model.ts:48`; max 4 is added. |
+| Supabase Storage | Bucket `file_size_limit` = 5 MB; allowed image types (database spec §6) |
+| Express | Steps 1–3 above: 1–4 entries, each existing and ≤ 5 MB |
+| PostgreSQL | At most 4 images per listing (`display_order` 0–3, unique), and `size_bytes` ≤ 5 MB when known (database spec §4). The minimum of 1 is enforced by Express, because a `CHECK` can't count rows in another table. |
+| Tests | All four layers are covered (team plan F-tests, A-9, D-checks, Q-2) |
 
 **Worked example: editing a seeded demo listing.** Seed listing "Office Chair" (owned by `demo.seller`) has one Unsplash image, stored with `storage_path = NULL`.
 
@@ -672,6 +715,7 @@ Rule B is checked first, so an existing photo is never re-checked or re-classifi
 | Adds a second photo | `[<unsplash URL>, <OWN_PREFIX>/9f1c….jpg]` | B + A → 2 photos, cover unchanged ✅ |
 | Replaces the Unsplash photo | `[<OWN_PREFIX>/9f1c….jpg]` | A → 1 photo. The removed Unsplash row has no `storage_path`, so nothing is deleted in Storage ✅ |
 | Removes the only photo | `[]` | `400 "Add at least one photo."` ✅ |
+| Ends up with 5 photos | `[<unsplash URL>, 4 × <OWN_PREFIX>/….jpg]` | `400 "You can add up to 4 photos."` ✅ |
 | Attaches an Unsplash URL to a **new** listing | `[<unsplash URL>]` | Rule B doesn't apply to create → `400` ✅ |
 
 The frontend needs **no extra work** for this. The edit form copies `listing.images` as returned by the API (`toDraft`, `model.ts:32`). Step 2 of §8.1 leaves `https://` entries untouched, and the de-duplication at `ListingForm.tsx:63` keeps the exact strings. **Requirement:** the API must return `image_url` byte-for-byte as stored, including the Unsplash query string. [VERIFY during the A-9 test that `replace_listing_images` accepts `NULL` entries in `paths[]` when called through `supabase.rpc`.]
@@ -712,7 +756,7 @@ The app sends the files to Express as `multipart/form-data`, and Express uploads
 6. The server skips the insert if the query equals (case-insensitive) the user's previous recorded query from the last 10 minutes. This handles pressing Search twice.
 7. A failed `POST /search-history` is ignored by the frontend. It never blocks showing results.
 8. History is private. Only the owner can read their rows (RLS), and no endpoint returns another user's history.
-9. Recommendations use the user's **10 most recent distinct queries from the last 30 days** [PROPOSED].
+9. Recommendations use the user's **10 most recent distinct queries from the last 30 days** [BASELINE].
 
 ---
 
@@ -722,18 +766,18 @@ The app sends the files to Express as `multipart/form-data`, and Express uploads
 
 **Architecture (unchanged):** recent searches → OpenAI semantic keyword expansion → Express queries PostgreSQL → **only real Available listings** go back to the frontend. OpenAI only produces search *keywords*. It never invents, picks or returns listings, and it never sees listing data.
 
-### 10.1 Algorithm [PROPOSED]
+### 10.1 Algorithm [BASELINE]
 
 1. Load the caller's recent distinct queries (§9). If there are none → `state: "no_history"`, `items: []`.
 2. **AI expansion (OpenAI).** Send **only the query strings** (no user ID, email or listing data) to OpenAI. Ask for up to 15 short related search keywords as JSON, for example `{"terms": ["lamp", "desk light", "led"]}`. Use a timeout of **8 seconds**.
 3. **Fallback [REQ-11.9].** On any failure, use the original queries as the terms and set `state: "fallback"`. Failures include: timeout, network error, invalid or missing `OPENAI_API_KEY` (401), rate limit or exhausted quota (429), OpenAI server error (5xx), a refusal, or output that doesn't match the schema. The endpoint still returns `200`. Express logs only the error type, never the key.
 4. Clean the terms: lowercase, trim, remove duplicates, at most 20 terms of 2–40 characters each, and strip the filter-syntax characters (§7, endpoint 4).
-5. Query `listing_details` for `status = 'Available'` where the title or description contains any term. **[DECISION D9]** Also exclude the caller's own listings (proposed: yes, since recommending your own items is pointless).
+5. Query `listing_details` for `status = 'Available'` where the title or description contains any term. **[FINAL D9]** Also **exclude the authenticated student's own listings** (`seller_id <> req.user.id`).
 6. Rank by the number of matching terms, then by newest. Return the top `limit` results. If nothing matches → `state: "no_matches"`.
 
 ### 10.2 Provider: OpenAI API [FL-6]
 
-**Decision (frontend lead, 2026-11-16):** the AI recommendation feature uses the **OpenAI API**, billed to the frontend lead's personal OpenAI account.
+**Final decision (FL-6):** the AI recommendation feature uses the **OpenAI API**, on the frontend lead's personal OpenAI account. The AI teammate uses a separate restricted key (D15).
 
 | Item | Specification |
 |---|---|
@@ -774,7 +818,10 @@ The key is billed to a **personal account**, so a leak costs real money.
   - create a **project-specific key** for TU Marketplace, not an all-access personal key
   - set a **monthly spending limit** (for example $5)
   - revoke the key after the course or immediately if it's exposed
-- **Teammates without the key:** `aiService.js` must work without it. With `OPENAI_API_KEY` empty, it returns `null` immediately and recommendations use the fallback. Teammates can then develop and test with a mocked OpenAI client (team plan, task S-2). **[DECISION D15]** decides whether the AI developer gets a separate limited key or only tests real calls on the frontend lead's laptop.
+- **[FINAL D15] The AI teammate gets a separate, restricted OpenAI API key**, delivered through a **secure channel**: a password manager share or a one-time secret link, never a stored group chat, email body, doc or Git. The teammate stores it only in their own git-ignored `backend/.env`.
+  - The key should be project-scoped, have its own low spending limit, and be revocable independently.
+  - [VERIFY when creating it] which restriction options the OpenAI dashboard offers, for example limiting the key to the Responses endpoint.
+- **Everyone else works without a key:** `aiService.js` must work without one. With `OPENAI_API_KEY` empty, it returns `null` immediately and recommendations use the fallback. All automated tests use a mocked OpenAI client (team plan, S-2) and never call OpenAI.
 
 ---
 
@@ -789,10 +836,11 @@ The key is billed to a **personal account**, so a leak costs real money.
 | `backend/.env` | `PORT` | `3000` | no |
 | `backend/.env` | `SUPABASE_URL` | same as above | no |
 | `backend/.env` | `SUPABASE_ANON_KEY` | same as above | no |
-| `backend/.env` | `OPENAI_API_KEY` | *(never written anywhere except the real `backend/.env`)* | **YES. Personal account, see §10.3.** |
+| `backend/.env` | `OPENAI_API_KEY` | *(never written anywhere except the real `backend/.env`)* | **YES. Each holder uses their own restricted key; see §10.3 and D15.** |
 | `backend/.env` | `OPENAI_MODEL` | `gpt-6-luna` | no |
 
 - Commit `frontend/.env.example` and `backend/.env.example` with placeholder values. `.gitignore` already allows `.env.example`.
+- **[FINAL T5]** Secrets live only in git-ignored `.env` files. Sensitive values (the Supabase database password, OpenAI keys, demo account passwords) are transferred only through a secure channel.
 - **The Supabase service-role key, the database password and `OPENAI_API_KEY` must never appear in `frontend/`, in an `EXPO_PUBLIC_*` variable, or in Git.** Under decision D1, Express doesn't need the first two.
 - After changing `frontend/.env`, restart Expo with `npx expo start -c`. The `-c` clears the cache so the new values are picked up.
 - **The laptop's IP changes on every Wi-Fi network**, so update `EXPO_PUBLIC_API_URL` on demo day.
@@ -801,37 +849,34 @@ The key is billed to a **personal account**, so a leak costs real money.
 
 ## 12. Decision status
 
-### 12.1 Decided by the frontend lead (2026-11-16)
+**There are no pending team decisions.** The final baseline is §0:
+- **Finalized technical decisions:** FL-1–FL-6, D1, D2, D3, D7, D9, D11, D12, D13, D15
+- **Delegated assignments:** T1, T3
+- **Process and presentation choices:** T2, T4, T5, D14
 
-Full details in §0.
+Search scope (**title and description only**) is established by REQ-04.3 and was never a decision.
 
-| ID | Decision | Replaces earlier draft item | Still needs the full team? |
+Earlier draft items D4, D5, D6, D8 and D10 were replaced by FL-1, FL-2, FL-3 and FL-6.
+
+**What is still open:** only technical **[VERIFY]** checks (§12.1). These confirm *how* to implement a decision. They don't reopen it.
+
+### 12.1 Technical verification checklist
+
+| # | Check | Owner (role) | Section |
 |---|---|---|---|
-| FL-1 | ≥ 1 photo required; max 8; ≤ 5 MB each; enforced by the API, including when uploads fail | D4 | ⚠ **Yes, approval.** It is stricter than REQ-07 ("Item images, if provided"). |
-| FL-2 | Search and history recording happen only on submission (Search key or icon). Category changes re-query the last submitted search without recording. | D5 (timing part), D8 | No |
-| FL-3 | Sold listings are editable by their owner. Edits and every other endpoint never change Sold back to Available. | D6 | No |
-| FL-4 | Public-read photo bucket. Anyone with a URL can view the image without a Towson account. | (new) | ⚠ **Yes, acknowledgment** of the privacy trade-off (§8.4) |
-| FL-5 | iPhone + Expo Go is the priority test target. Android is optional. | (new) | No |
-| FL-6 | OpenAI API on the frontend lead's personal account; `openai` SDK; `OPENAI_API_KEY`; `OPENAI_MODEL` (default `gpt-6-luna`) | D10 | No for the provider; see D15 for key access |
+| V1 | Supabase `signUp` behavior for an already-registered email (empty `identities`) | R1 | §4 |
+| V2 | A non-Towson sign-up is rejected by the profile trigger | R2 | database spec §4.1 |
+| V3 | The verification email reaches a Towson inbox, and the confirmation-page link works on iPhone | R2 + R1 | §4.2 |
+| V4 | `fetch(uri).arrayBuffer()` upload, `mimeType`/`fileSize`, and `expo-crypto` UUIDs in Expo Go on iPhone | R1 | §8.1 |
+| V5 | `supabase.rpc('replace_listing_images', …)` accepts integer IDs and `NULL` array entries | R3 | §8.3 |
+| V6 | A public URL `HEAD` request returns `Content-Length` | R3 | §8.3 |
+| V7 | `security_invoker` views are available (PostgreSQL 15+) | R2 | database spec §3.7 |
+| V8 | OpenAI Responses API + Structured Outputs call shape in the current `openai` SDK; `gpt-6-luna` availability and price | R4 | §10.2 |
+| V9 | OpenAI key restriction options | R4 + key creator | §10.3 |
+| V10 | Supabase email sending limits | R2 | database spec §11 |
+| V11 | Whether uploaded iPhone photos keep GPS metadata | R1 | §8.4 |
 
-Search scope is **title and description only**, per REQ-04.3. That is established by the requirement, not a decision.
-
-### 12.2 Still requires agreement from the full team
-
-| ID | Decision | Proposed default | Owners most affected |
-|---|---|---|---|
-| D1 | How Express accesses the database | supabase-js with the caller's token, so RLS applies and no service key is needed | DB + API |
-| D2 | Password rule (REQ-01.3) | ≥ 8 characters, set in Supabase and checked in the app | Team |
-| D3 | Email-verification redirect page | Simple static "verified, return to the app" page as the Site URL | Frontend + DB |
-| D7 | Photo upload path | App uploads directly to Supabase Storage (§8.1), not through Express | Frontend + DB |
-| D9 | Exclude the user's own listings from recommendations | Yes | AI |
-| D15 | How the AI developer (R4) tests real OpenAI calls without the frontend lead's key leaving their laptop | R4 develops against a mocked client and the no-key fallback. Real-call tests run on the frontend lead's laptop, or with a second, separately limited project key the frontend lead creates. The key is **never** pasted into chat, docs or Git. | Frontend lead + AI |
-| D11 | Listing ID type | UUID (the report's class diagram says UUID; its DB table says SERIAL) | DB |
-| D12 | Enum storage format | Store the frontend display strings (`'Like New'`, `'Available'`) rather than the report's `LIKE_NEW`/`AVAILABLE` codes | DB + API |
-
-D4, D5, D6, D8 and D10 are retired. They are now FL-1 to FL-3 and FL-6. Team-process decisions (T1–T5, D13, D14) are in `team-implementation-plan.md` §9.
-
-## 13. Contract change process [PROPOSED]
+## 13. Contract change process [BASELINE]
 
 - This file is the single source of truth. Any change to a URL, a field name, a status code or an enum value goes through a pull request that changes this file. **Both the frontend owner and the API owner** must review it.
 - Bump the version at the top of the file with each change.

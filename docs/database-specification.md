@@ -1,12 +1,18 @@
 # TU Marketplace — Database Specification (Supabase PostgreSQL)
 
 **Project:** TU Marketplace (COSC 412, Fall 2026, Team 3)
-**Version:** v1.2-draft (2026-11-16): adds the frontend lead's decisions FL-1 to FL-6 (FL-6 = OpenAI as the AI provider) (defined in `api-integration-contract.md` §0). Team approval still pending for discrepancy X12 (§7), the public-bucket acknowledgment (§6), and the decisions in `api-integration-contract.md` §12.2.
+**Version:** **v2.0, final implementation baseline (2026-11-16).** The decisions are listed in `api-integration-contract.md` §0. This spec applies FL-1 (1–4 photos, 5 MB), FL-3, FL-4, FL-6, D1, D2, D3, D11 (integer listing IDs) and D12. All discrepancies in §7 are resolved.
 **Authoritative specification:** Team 3 Project Report, UC-01 to UC-12 and REQ-01 to REQ-12
 **Starting point:** the report's "Database Specification and Analysis" section (profiles, categories, meetup_locations, listings, listing_images, search_history, and the tentative conversations/messages tables)
 **Companion documents:** [`api-integration-contract.md`](./api-integration-contract.md), [`team-implementation-plan.md`](./team-implementation-plan.md)
 
-> **Status:** nothing here has been run. The SQL is a **proposed** design, written to be pasted into the Supabase SQL Editor in the order given in §9. Tags: **[REQ-xx]** = required by the report. **[CODE]** = matches existing frontend behavior. **[PROPOSED]** = recommended design. **[VERIFY]** = check against the current Supabase dashboard or docs while building, because Supabase changes its UI and defaults over time.
+> **Status:** this is the **approved schema baseline**. Nothing has been run yet. The SQL is written to be pasted into the Supabase SQL Editor in the order given in §9.
+>
+> Tags:
+> - **[REQ-xx]** = required by the report
+> - **[CODE]** = matches existing frontend behavior
+> - **[BASELINE]** / **[FINAL]** = approved design
+> - **[VERIFY]** = a technical assumption to confirm against the current Supabase dashboard or docs while building, because Supabase changes its UI and defaults over time
 
 ---
 
@@ -96,8 +102,8 @@ Seed: `University Union`, `Cook Library`, `West Village`, `Science Complex`, `Co
 
 | Column | Type | Null | Key / default | Constraint / notes |
 |---|---|---|---|---|
-| `listing_id` | `uuid` | NO | PK, `gen_random_uuid()` | Matches the frontend `id: string` |
-| `seller_id` | `uuid` | NO | FK → `profiles(user_id)` ON DELETE CASCADE | Owner [REQ-07.6] |
+| `listing_id` | `bigint` | NO | PK, `generated always as identity` (sequential: 1, 2, 3…) | **[FINAL D11]** The API sends it as a string (`"42"`) to match the frontend `id: string`. Clients can never choose it. |
+| `seller_id` | `uuid` | NO | FK → `profiles(user_id)` ON DELETE CASCADE | Owner [REQ-07.6]. Stays a UUID because Supabase Auth user IDs are UUIDs (D11). |
 | `category_id` | `integer` | NO | FK → `categories` ON DELETE RESTRICT | Required [REQ-07.2] |
 | `location_id` | `integer` | NO | FK → `meetup_locations` ON DELETE RESTRICT | **Required** [REQ-07.2] |
 | `title` | `varchar(100)` | NO | | not blank |
@@ -116,10 +122,11 @@ Seed: `University Union`, `Cook Library`, `West Village`, `Science Complex`, `Co
 | Column | Type | Null | Key / default | Notes |
 |---|---|---|---|---|
 | `image_id` | `bigserial` | NO | PK | |
-| `listing_id` | `uuid` | NO | FK → `listings` ON DELETE CASCADE | |
+| `listing_id` | `bigint` | NO | FK → `listings` ON DELETE CASCADE | Integer, matching `listings.listing_id` (D11) |
 | `image_url` | `text` | NO | | Full public `https://` URL the app displays |
 | `storage_path` | `text` | YES | | Path inside the `listing-images` bucket, for example `<userId>/<uuid>.jpg`. Used to delete the file. **NULL for seeded images hosted elsewhere** (Unsplash). Express sets it: for a new upload, it is the URL with the public bucket prefix removed. For a photo kept during an edit, it is copied from the existing row (`api-integration-contract.md` §8.3). |
-| `display_order` | `smallint` | NO | | `0` is the cover. 0–7 (so at most 8 photos, FL-1), unique per listing. |
+| `size_bytes` | `integer` | YES | | File size from Storage (Express reads the `Content-Length`). **CHECK 1 to 5,242,880 bytes (5 MB) [FL-1].** NULL only for seeded images hosted elsewhere. |
+| `display_order` | `smallint` | NO | | `0` is the cover. **0–3, so at most 4 photos [FL-1]**, unique per listing. |
 | `uploaded_at` | `timestamptz` | NO | `now()` | |
 
 ### 3.6 `search_history` [REQ-04.6, REQ-11.3]
@@ -142,8 +149,8 @@ One row per listing, with category and location names joined in and images aggre
 
 | View column | API field |
 |---|---|
-| `listing_id` | `id` |
-| `seller_id` | `sellerId` |
+| `listing_id` (bigint) | `id` (Express converts it to a string) |
+| `seller_id` (uuid) | `sellerId` |
 | `title`, `description`, `price` | same |
 | `category` (name) | `category` |
 | `item_condition` | `condition` |
@@ -158,7 +165,8 @@ One row per listing, with category and location names joined in and images aggre
 
 ```sql
 -- ============================================================
--- TU Marketplace schema (proposed). Run in the Supabase SQL Editor.
+-- TU Marketplace schema (approved baseline v2.0). Run in the Supabase SQL Editor.
+-- Listing IDs are sequential bigint identities (D11); user IDs are Supabase UUIDs.
 -- ============================================================
 
 -- ---------- profiles ----------
@@ -186,7 +194,7 @@ create table public.meetup_locations (
 
 -- ---------- listings ----------
 create table public.listings (
-  listing_id     uuid primary key default gen_random_uuid(),
+  listing_id     bigint generated always as identity primary key,           -- D11: 1, 2, 3, …
   seller_id      uuid    not null references public.profiles (user_id) on delete cascade,
   category_id    integer not null references public.categories (category_id) on delete restrict,
   location_id    integer not null references public.meetup_locations (location_id) on delete restrict,
@@ -214,10 +222,11 @@ create index listings_seller_created_idx on public.listings (seller_id, created_
 -- ---------- listing_images ----------
 create table public.listing_images (
   image_id      bigserial primary key,
-  listing_id    uuid     not null references public.listings (listing_id) on delete cascade,
+  listing_id    bigint   not null references public.listings (listing_id) on delete cascade,
   image_url     text     not null check (image_url ~ '^https://'),
   storage_path  text,
-  display_order smallint not null check (display_order between 0 and 7),
+  size_bytes    integer  check (size_bytes is null or size_bytes between 1 and 5242880),  -- FL-1: ≤ 5 MB
+  display_order smallint not null check (display_order between 0 and 3),                  -- FL-1: ≤ 4 photos
   uploaded_at   timestamptz not null default now(),
   unique (listing_id, display_order)
 );
@@ -287,10 +296,12 @@ create trigger listings_before_update
 
 -- 3) Replace a listing's images in one atomic step (used by create and edit).
 --    SECURITY INVOKER means the caller's RLS policies apply.
+--    FL-1 guard: 1–4 URLs. Express validates first; this is the second line of defense.
 create function public.replace_listing_images(
-  p_listing_id uuid,
+  p_listing_id bigint,
   p_urls       text[],
-  p_paths      text[] default null
+  p_paths      text[]    default null,
+  p_sizes      integer[] default null
 )
 returns void
 language plpgsql
@@ -298,9 +309,12 @@ security invoker
 set search_path = ''
 as $$
 begin
+  if coalesce(cardinality(p_urls), 0) not between 1 and 4 then
+    raise exception 'A listing must have between 1 and 4 photos';
+  end if;
   delete from public.listing_images where listing_id = p_listing_id;
-  insert into public.listing_images (listing_id, image_url, storage_path, display_order)
-  select p_listing_id, u.url, p_paths[u.ord], (u.ord - 1)::smallint
+  insert into public.listing_images (listing_id, image_url, storage_path, size_bytes, display_order)
+  select p_listing_id, u.url, p_paths[u.ord], p_sizes[u.ord], (u.ord - 1)::smallint
   from unnest(p_urls) with ordinality as u(url, ord);
 end;
 $$;
@@ -333,7 +347,13 @@ left join public.listing_images i on i.listing_id = l.listing_id
 group by l.listing_id, c.name, m.name;
 ```
 
-**Why the minimum-one-photo rule (FL-1) is not in the database:** "at least one image" can't be a simple `CHECK`, because images live in another table. **Express enforces it** on every create and edit, after confirming each new upload exists in Storage (API contract §8.3). The database enforces the **maximum** of 8, through the `display_order between 0 and 7` check and the unique `(listing_id, display_order)` pair.
+**How the database enforces FL-1 (1–4 photos, ≤ 5 MB):**
+
+| Rule | Database mechanism | Also enforced by |
+|---|---|---|
+| At most 4 photos | `display_order between 0 and 3` plus `unique (listing_id, display_order)`, so a 5th row is impossible | Frontend, Express |
+| At least 1 photo | `replace_listing_images` rejects 0 URLs (and more than 4). A plain `CHECK` can't count rows in another table, so a direct insert of a listing without images is only prevented because **Express always creates the listing and calls `replace_listing_images` together**, rolling back the listing if that fails (API contract endpoint 7). | Frontend, Express |
+| Each photo ≤ 5 MB | `size_bytes between 1 and 5242880` (NULL only for seeded external images) | Storage bucket limit, frontend, Express |
 
 **Editing Sold listings (FL-3):** the `listings_update_own` policy (§5) allows the owner to update a Sold row. The trigger above lets every field change except `listing_id`, `seller_id`, `created_at`, and the status going back from Sold to Available. Express also never includes `status` in an edit's `UPDATE`.
 
@@ -447,7 +467,7 @@ The database stores **both** the public URL (what the app displays) and the stor
 >
 > RLS still protects every **table**, so listing text, prices and seller contact details are not public. Only the photo files are.
 >
-> The team should acknowledge this trade-off. After the class, switch to a private bucket with signed URLs. Full explanation: `api-integration-contract.md` §8.4.
+> **The team accepted this trade-off (FL-4, final).** After the class, the upgrade path is a private bucket with signed URLs. Full explanation: `api-integration-contract.md` §8.4.
 
 ---
 
@@ -458,8 +478,8 @@ The report's REQ/UC sections are authoritative. This is how each conflict is res
 | # | Report's database / class design says | Requirements / frontend say | Resolution in this spec |
 |---|---|---|---|
 | X1 | `status`: `AVAILABLE`, `RESERVED`, or `SOLD` | REQ-07.7 and REQ-10 mention only Available and Sold. The UI has only these two (`model.ts:5`). | **`RESERVED` removed.** Values: `Available`, `Sold`. |
-| X2 | Uppercase codes: `NEW`, `LIKE_NEW`, `AVAILABLE`, … | The frontend uses display strings: `Like New`, `Available` (`model.ts:2, 5`) | **Store the display strings** (decision D12). No mapping code needed. |
-| X3 | `listings.listing_id SERIAL` (DB table) vs. `listingId: UUID` (class diagram) | The frontend treats IDs as strings | **UUID** (decision D11). This follows the class diagram, and the IDs can't be guessed. |
+| X2 | Uppercase codes: `NEW`, `LIKE_NEW`, `AVAILABLE`, … | The frontend uses display strings: `Like New`, `Available` (`model.ts:2, 5`) | **Resolved (D12):** store the exact display strings. No mapping code needed. |
+| X3 | `listings.listing_id SERIAL` (DB table) vs. `listingId: UUID` (class diagram) | The frontend treats IDs as strings | **Resolved (D11):** sequential integer IDs (`bigint` identity, the modern form of the report's `SERIAL`), sent by the API as strings. User IDs stay UUIDs (Supabase Auth). Sequential IDs are guessable, but RLS plus login make that harmless (API contract endpoint 5). |
 | X4 | `listings.description` "Optional" | REQ-07.2 requires a description. The UI requires it too (`model.ts:41`). | **NOT NULL**, not blank |
 | X5 | `listings.location_id` "Optional", set to NULL if the location is deleted | REQ-07.2 requires a meetup location. REQ-06.4 displays it. | **NOT NULL**, ON DELETE RESTRICT |
 | X6 | Seller contact in `profiles.phone` and `profiles.contact_pref` | REQ-06.3 and REQ-07.3: contact info is entered per listing (email, phone, or both) | **`contact_email` and `contact_phone` on `listings`**, with an at-least-one CHECK. `profiles.phone` and `contact_pref` removed. |
@@ -468,7 +488,7 @@ The report's REQ/UC sections are authoritative. This is how each conflict is res
 | X9 | Separate `Item` class (1:1 with `Listing`) holding name, condition, category. The definition in the report is cut off ("Item: The"). | The DB tables and the UI keep these on the listing | **No `items` table.** `item_condition` and `category_id` live on `listings`, as in the report's own table design. |
 | X10 | `MeetupLocation` class with `type`, `campusLocation`, `customAddress` | The UI offers six fixed campus locations (`model.ts:3`). The report says the buyer and seller can change the location after contact. | **Simple lookup table** (name, description). No custom addresses. |
 | X11 | `User` class: `contactInfo`, `isVerified`, `profileImageUrl`, `joinDate`; operations such as `editProfile`, `viewProfile` | No requirement covers profile editing or pictures | Not stored. "Verified" comes from `auth.users.email_confirmed_at`. `created_at` is the join date. |
-| X12 | `listing_images` (0..* per listing) | REQ-07 inputs: images "if provided". REQ-07.5 only "allow[s] image uploads". The **existing UI requires ≥ 1 photo** (`model.ts:48`). | **FL-1 (frontend lead):** ≥ 1 photo required, max 8, ≤ 5 MB. The database allows 0–8; **the API enforces ≥ 1**, including when uploads fail. ⚠ **This is stricter than REQ-07 and needs full-team approval.** If the team rejects it, only the API's minimum and the UI rule change. The schema stays the same. |
+| X12 | `listing_images` (0..* per listing) | REQ-07 inputs: images "if provided". REQ-07.5 only "allow[s] image uploads". The **existing UI requires ≥ 1 photo** (`model.ts:48`). | **Resolved (FL-1, final):** **1–4 photos per listing, each ≤ 5 MB.** This is a deliberate project rule that the team accepted, stricter than REQ-07. It is enforced by the frontend, Express, the database (`display_order` 0–3, `size_bytes` ≤ 5 MB, the guard in `replace_listing_images`), the Storage bucket limit, and tests (§4, §10). |
 | X13 | `listing_images.image_url` "Path in Supabase Storage" (a path or a URL?) | The app needs a loadable URL | Store **both** `image_url` (full public URL) and `storage_path` |
 | X14 | `search_history.category_id` ON DELETE "Blocked" | — | ON DELETE **SET NULL**. Deleting a category shouldn't depend on old searches. Categories are fixed anyway. |
 | X15 | Search scope not stated in the DB section | REQ-04.3: "titles or descriptions". The frontend also matches the category name (`model.ts:73`). | Server searches **title and description**, as REQ-04.3 requires. Searches run and are recorded only when the student submits them (FL-2). |
@@ -520,9 +540,64 @@ insert into public.meetup_locations (name, sort_order) values
   ('Science Complex', 4), ('College of Liberal Arts', 5), ('SECU Arena', 6);
 ```
 
-**Demo users:** create two or three users in **Dashboard → Authentication → Users → Add user**, ticking "Auto Confirm User", with fictional Towson-format addresses such as `demo.seller@students.towson.edu` and `demo.buyer@students.towson.edu`. No email is actually sent [VERIFY]. The trigger creates their profiles. Then insert listings equivalent to `frontend/src/listings/mock-data.ts`: six listings, one of them Sold, with a mix of email-only, phone-only and both contacts. Look up the seller with `(select user_id from public.profiles where tu_email = 'demo.seller@students.towson.edu')`. The seed SQL runs as the database owner, so RLS doesn't block it. The Unsplash image URLs may be reused for seed images (`storage_path` = NULL).
+**Demo users (pre-confirmed backup accounts, D14):** create three users in **Dashboard → Authentication → Users → Add user**, ticking "Auto Confirm User", with fictional Towson-format addresses:
+- `demo.seller@students.towson.edu` owns listings 1, 5 and 6, like `MOCK_USER_ID`
+- `demo.other@students.towson.edu` owns listings 2, 3 and 4
+- `demo.buyer@students.towson.edu` owns none, which suits the recommendations demo (D9)
 
-**Share demo passwords only in the team's private chat, never in Git.**
+No email is actually sent [VERIFY]. The trigger creates their profiles. A **real Towson registration** is also prepared for the live sign-up (D14); the presentation order is chosen during rehearsals.
+
+`005_seed_demo.sql` inserts listings equivalent to `frontend/src/listings/mock-data.ts`. That's six listings, one Sold, with email-only, phone-only and both kinds of contact. **Listing IDs are assigned by the database (D11). The seed never specifies them.** The seed runs as the database owner, so RLS doesn't block it. [VERIFY by running it on a fresh project.]
+
+```sql
+-- 005_seed_demo.sql  (run after creating the three demo users)
+with src (ord, owner_email, title, description, price, category, cond, location,
+          email, phone, status, created_at, photos) as (
+  values
+  (1, 'demo.seller@students.towson.edu', 'Study Laptop', 'Works great for coursework. Charging cable included.',
+      240, 'Electronics', 'Good', 'University Union', 'demo.seller@example.com', null, 'Available',
+      '2026-11-01T12:00:00Z'::timestamptz, array['photo-1496181133206-80ce9b88a853','photo-1517336714731-489689fd1ca8']),
+  (2, 'demo.other@students.towson.edu', 'Desk Lamp', 'Desk lamp for late-night studying.',
+      15, 'Dorm Supplies', 'Like New', 'Cook Library', null, '202-555-0102', 'Available',
+      '2026-11-02T12:00:00Z'::timestamptz, array['photo-1507473885765-e6ed057f782c']),
+  (3, 'demo.other@students.towson.edu', 'Course Textbooks', 'Clean pages with a few highlighted sections.',
+      25, 'Textbooks', 'Good', 'College of Liberal Arts', 'books.demo@example.com', '202-555-0103', 'Available',
+      '2026-11-03T12:00:00Z'::timestamptz, array['photo-1544947950-fa07a98d237f']),
+  (4, 'demo.other@students.towson.edu', 'Dorm Plant', 'Potted plant for your dorm. Pickup on campus.',
+      10, 'Dorm Supplies', 'Good', 'West Village', 'plant.demo@example.com', null, 'Available',
+      '2026-11-03T13:00:00Z'::timestamptz, array['photo-1416879595882-3373a0480b5b']),
+  (5, 'demo.seller@students.towson.edu', 'Office Chair', 'Comfortable chair, no tears.',
+      30, 'Furniture', 'Good', 'Science Complex', 'demo.seller@example.com', null, 'Available',
+      '2026-11-04T12:00:00Z'::timestamptz, array['photo-1592789705501-f9ae4278a3c9']),
+  (6, 'demo.seller@students.towson.edu', 'Campus Hoodie', 'Size medium, barely worn.',
+      20, 'Clothing', 'Like New', 'SECU Arena', null, '202-555-0101', 'Sold',
+      '2026-11-01T10:00:00Z'::timestamptz, array['photo-1556821840-3a63f95609a7'])
+),
+ins as (
+  insert into public.listings (seller_id, category_id, location_id, title, description, price,
+                               item_condition, contact_email, contact_phone, status, created_at, updated_at)
+  select p.user_id, c.category_id, m.location_id, s.title, s.description, s.price,
+         s.cond, s.email, s.phone, s.status, s.created_at, s.created_at
+  from src s
+  join public.profiles         p on p.tu_email = s.owner_email
+  join public.categories       c on c.name = s.category
+  join public.meetup_locations m on m.name = s.location
+  order by s.ord
+  returning listing_id, title             -- integer IDs generated here (D11)
+)
+insert into public.listing_images (listing_id, image_url, storage_path, size_bytes, display_order)
+select ins.listing_id,
+       'https://images.unsplash.com/' || ph.photo || '?auto=format&fit=crop&w=900&q=80',
+       null, null,                         -- external seed images: no Storage path or size
+       (ph.ord - 1)::smallint
+from ins
+join src s on s.title = ins.title
+cross join lateral unnest(s.photos) with ordinality as ph(photo, ord);
+```
+
+The image URLs are exactly the ones `mock-data.ts:4` builds, so editing a seeded listing keeps its photo (API contract §8.3, rule B).
+
+**Transfer demo passwords only through a secure channel (T5), never in Git or docs.**
 
 ---
 
@@ -556,10 +631,14 @@ rollback;
 3. A seller can see their own Sold listing.
 4. `price = -1`, `status = 'Reserved'`, `item_condition = 'like new'` and a listing with no contact are all rejected.
 5. Changing `seller_id`, or Sold → Available, is rejected. **Editing the title or price of your own Sold listing succeeds, and it stays Sold** (FL-3).
-6. `select public.replace_listing_images('<seeded listing id>', array['<its Unsplash URL>'], array[null]::text[]);` run as the owner keeps the image with `storage_path` NULL. This is the database side of preserving seeded photos on edit.
-7. Uploading to `listing-images/<other user id>/x.jpg` is rejected. Uploading to your own folder works, and the public URL opens in a browser **without logging in** (expected under FL-4). A file over 5 MB is rejected by the bucket.
+6. `select public.replace_listing_images(<seeded listing id>, array['<its Unsplash URL>'], array[null]::text[], array[null]::integer[]);`, run as the owner with an **integer** listing ID, keeps the image with `storage_path` and `size_bytes` NULL. This is the database side of preserving seeded photos on edit.
+7. Uploading to `listing-images/<other user id>/x.jpg` is rejected. Uploading to your own folder works, and the public URL opens in a browser **without logging in** (expected under FL-4). **A file over 5 MB is rejected by the bucket.**
 8. `select * from listing_details` returns `images` in `display_order`.
-9. Inserting a 9th image (`display_order = 8`) for one listing is rejected.
+9. **FL-1 limits:**
+   - inserting a 5th image (`display_order = 4`) is rejected
+   - `replace_listing_images(<id>, array[]::text[])` and a call with 5 URLs both raise "between 1 and 4 photos"
+   - `size_bytes = 5242881` is rejected
+10. **D11 IDs:** seeded listings get sequential integer IDs. An insert that supplies `listing_id` explicitly is rejected (`generated always`). `listing_images.listing_id` accepts only existing integer IDs.
 
 ---
 
@@ -568,9 +647,9 @@ rollback;
 | Setting | Value |
 |---|---|
 | Authentication → Providers → Email | Enabled; **Confirm email ON** [REQ-01.5-6, REQ-02.3] |
-| Password minimum length | 8 [DECISION D2] |
-| URL Configuration → Site URL | The simple "verified, return to the app" page [DECISION D3] |
+| Password minimum length | 8 [FINAL D2] |
+| URL Configuration → Site URL | The simple email-verification confirmation page ("Email verified — return to TU Marketplace and log in") [FINAL D3] |
 | Email sending (SMTP) | **Risk:** Supabase's built-in email service has historically had a very low hourly limit and may only deliver to addresses of members of the Supabase organization. Check the current limits on day 1. If they block us: (a) add teammates as organization members, (b) configure a free custom SMTP provider, or (c) for the demo, also have pre-created confirmed accounts. Towson's mail filtering may also delay messages, so test early with a real `@students.towson.edu` inbox. |
 | Project region | Closest US East region |
-| Database password / service-role key | Stored in the team's private channel. **Not used by the app or Express** (decision D1). |
+| Database password / service-role key | Transferred only through a secure channel (T5). **Not used by the app or Express** (D1: Express forwards the student's JWT). |
 | OpenAI API key (not a Supabase setting) | **Never stored in Supabase**, in SQL files, or in `database/`. It lives only in `backend/.env` (`api-integration-contract.md` §10.3). |
