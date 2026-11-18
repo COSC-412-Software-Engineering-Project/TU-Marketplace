@@ -21,10 +21,10 @@
 | Role | Owns | Owner |
 |---|---|---|
 | **R1 Frontend & Auth** | React Native app, Supabase Auth in the app, wiring the UI to the API, photo upload | **Franklin Bolanos** |
-| **R2 Database & Supabase** | Supabase project, schema, RLS, Storage bucket, seed data, Auth settings, email delivery, confirmation page | *to be assigned by the team* |
-| **R3 Express API (listings core)** | `backend/` skeleton, auth middleware, endpoints 0–10 | *to be assigned by the team* |
-| **R4 Search history, AI recommendations, backend tests** | endpoints 11–12, OpenAI service, automated API tests, Postman collection | *to be assigned by the team* |
-| **R5 Integration, QA, documentation, demo** | test plan per UC, device testing, contract upkeep, setup guide, demo script, slides, backup video | *to be assigned by the team* |
+| **R2 Database & Supabase** | Supabase project, schema, RLS, Storage bucket, seed data, Auth settings, email delivery, confirmation page |  Muhammad  |
+| **R3 Express API (listings core)** | `backend/` skeleton, auth middleware, endpoints 0–10 | Joel |
+| **R4 Search history, AI recommendations, backend tests** | endpoints 11–12, OpenAI service, automated API tests, Postman collection | Bahram |
+| **R5 Integration, QA, documentation, demo** | test plan per UC, device testing, contract upkeep, setup guide, demo script, slides, backup video | Alana |
 
 ---
 
