@@ -69,17 +69,29 @@ Install these on the computer that will run the project:
 | **Expo Go** (on your phone) | Runs the app. Install the current version from the App Store or Google Play. | <https://expo.dev/go> |
 | VS Code (optional) | Any code editor works. | <https://code.visualstudio.com/> |
 
-Check the installations in PowerShell (Windows) or Terminal (macOS):
+Check the installations. `node --version` should print v22.x (22.13 or later) or v24.x (24.3 or later).
+
+**Windows (PowerShell):**
 
 ```powershell
-node --version   # should print v22.x (22.13 or later) or v24.x (24.3 or later)
+node --version
+npm.cmd --version
+git --version
+```
+
+**macOS (Terminal):**
+
+```bash
+node --version
 npm --version
 git --version
 ```
 
 ## Installation
 
-**1. Clone the repository.** The commands in this section are the same in PowerShell (Windows) and Terminal (macOS):
+On Windows, this README uses `npm.cmd` and `npx.cmd` instead of `npm` and `npx`. They are the same tools, but they avoid PowerShell's execution-policy error ("`npm.ps1` cannot be loaded because running scripts is disabled"). On macOS, use `npm` and `npx` as shown.
+
+**1. Clone the repository** (the same in PowerShell and Terminal):
 
 ```powershell
 git clone https://github.com/COSC-412-Software-Engineering-Project/TU-Marketplace.git
@@ -91,6 +103,14 @@ This creates the **project root**, the `TU-Marketplace` folder. Every command be
 **2. Install the backend packages** (from the `backend` folder):
 
 ```powershell
+# Windows (PowerShell)
+cd backend
+npm.cmd ci
+cd ..
+```
+
+```bash
+# macOS (Terminal)
 cd backend
 npm ci
 cd ..
@@ -99,12 +119,20 @@ cd ..
 **3. Install the mobile app packages** (from the `frontend` folder):
 
 ```powershell
+# Windows (PowerShell)
+cd frontend
+npm.cmd ci
+cd ..
+```
+
+```bash
+# macOS (Terminal)
 cd frontend
 npm ci
 cd ..
 ```
 
-`npm ci` installs the exact package versions recorded in each folder's `package-lock.json`.
+`npm ci` (`npm.cmd ci` on Windows) installs the exact package versions recorded in each folder's `package-lock.json`.
 
 ## Environment Variables
 
@@ -158,7 +186,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<supabase-publishable-key>
 | `OPENAI_API_KEY` | Optional and private. Without it, Suggested for You still works using your recent searches directly instead of AI-expanded keywords. |
 | `OPENAI_MODEL` | The OpenAI model the backend uses. Keep the default. |
 
-`backend\.env.example` also lists `DEMO_EMAIL` and `DEMO_PASSWORD`. These are only for the developer script `npm run get-token` and are not needed to run the app.
+`backend\.env.example` also lists `DEMO_EMAIL` and `DEMO_PASSWORD`. These are only for the developer script `npm run get-token` (`npm.cmd run get-token` on Windows) and are not needed to run the app.
 
 The OpenAI key is a private credential: it belongs only in `backend\.env` and is never shared through GitHub. Nothing in `frontend\.env` is secret, because those values are built into the app.
 
@@ -166,12 +194,19 @@ The OpenAI key is a private credential: it belongs only in `backend\.env` and is
 
 ## Running the Application
 
-The backend and the Expo server run at the same time, each in its own terminal window (PowerShell on Windows, Terminal on macOS; the commands below are the same on both). **Your phone and computer must be on the same Wi-Fi network.**
+The backend and the Expo server run at the same time, each in its own terminal window (PowerShell on Windows, Terminal on macOS; each step shows both versions). **Your phone and computer must be on the same Wi-Fi network.**
 
 1. **Complete** [Installation](#installation) and [Environment Variables](#environment-variables). Each new terminal window opens in your home folder, so first go to the project root, for example `cd C:\path\to\TU-Marketplace` (Windows) or `cd ~/path/to/TU-Marketplace` (macOS).
 2. **Start the backend** (terminal 1, from the project root):
 
    ```powershell
+   # Windows (PowerShell)
+   cd backend
+   npm.cmd start
+   ```
+
+   ```bash
+   # macOS (Terminal)
    cd backend
    npm start
    ```
@@ -181,6 +216,13 @@ The backend and the Expo server run at the same time, each in its own terminal w
 4. **Start the app server** (terminal 2, from the project root):
 
    ```powershell
+   # Windows (PowerShell)
+   cd frontend
+   npx.cmd expo start -c
+   ```
+
+   ```bash
+   # macOS (Terminal)
    cd frontend
    npx expo start -c
    ```
@@ -189,7 +231,7 @@ The backend and the Expo server run at the same time, each in its own terminal w
 5. **Open the app.** Install **Expo Go** on your phone. On iPhone, scan the QR code with the Camera app. On Android, scan it from inside Expo Go.
 6. **Log in or register.** Use a `@students.towson.edu` email and a password of at least 8 characters. After registering, open the verification link in your Towson email, then return to the app and log in. See [Known Limitations](#known-limitations) about the verification page.
 
-**About `--tunnel`:** `npx expo start --tunnel` only helps the phone load the app itself. It does **not** make the backend reachable. The phone still connects to `EXPO_PUBLIC_API_URL` directly, so the phone and computer still need to share a network. If campus Wi-Fi blocks connections between devices, connect both to a phone hotspot instead.
+**About `--tunnel`:** `npx.cmd expo start --tunnel` (Windows) or `npx expo start --tunnel` (macOS) only helps the phone load the app itself. It does **not** make the backend reachable. The phone still connects to `EXPO_PUBLIC_API_URL` directly, so the phone and computer still need to share a network. If campus Wi-Fi blocks connections between devices, connect both to a phone hotspot instead.
 
 ## Supabase Connection
 
@@ -212,6 +254,17 @@ Manual checks on the phone:
 Automated tests, from the project root (these use simulated data and do not contact Supabase or OpenAI):
 
 ```powershell
+# Windows (PowerShell)
+cd backend
+npm.cmd test
+cd ../frontend
+npm.cmd test
+npx.cmd tsc --noEmit
+cd ..
+```
+
+```bash
+# macOS (Terminal)
 cd backend
 npm test
 cd ../frontend
@@ -224,16 +277,16 @@ cd ..
 
 | Problem | What to try |
 |---|---|
-| QR code does not open the app | Make sure the phone and computer share a Wi-Fi network and Expo Go is up to date, or try `npx expo start --tunnel` (Expo may offer to install a tunnel package the first time; this only affects loading the app, not the backend). |
+| QR code does not open the app | Make sure the phone and computer share a Wi-Fi network and Expo Go is up to date, or try `npx.cmd expo start --tunnel` (Windows) / `npx expo start --tunnel` (macOS) (Expo may offer to install a tunnel package the first time; this only affects loading the app, not the backend). |
 | "Couldn't load listings" or "Can't reach TU Marketplace" | The phone cannot reach the backend. Check that the backend window is still running, then repeat step 3 of Running the Application. |
 | Health check does not load on the phone | Find your IP address again (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS) and update `EXPO_PUBLIC_API_URL` if it changed. Allow Node.js through the firewall (Windows: Private networks). On campus Wi-Fi, try a phone hotspot. |
-| App still uses old settings | After editing `frontend\.env`, stop Expo (`Ctrl+C`) and restart with `npx expo start -c`. Restart the backend after editing `backend\.env`. |
+| App still uses old settings | After editing `frontend\.env`, stop Expo (`Ctrl+C`) and restart with `npx.cmd expo start -c` (Windows) or `npx expo start -c` (macOS). Restart the backend after editing `backend\.env`. |
 | "Your session has expired. Log in again." on every screen | `backend\.env` has missing or wrong Supabase values. They must match `frontend\.env`. Then restart the backend. |
 | "Login is not configured" | `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_SUPABASE_ANON_KEY` is empty in `frontend\.env`. |
 | "Verify your email first" | Open the verification link from the registration email (check spam), then log in again. Use the Resend button if needed. |
 | Suggested for You says "Search for something to get recommendations." | You have no searches yet. On Available Items, search for a word of 2 or more characters, then open Suggested for You again. If `OPENAI_API_KEY` is empty or the AI request fails, recommendations still appear but use only your search words, so there may be fewer of them. |
-| `npm ci` fails | Check `node --version` (22.13+ or 24.3+) and run the command inside `backend` or `frontend`, not the project root. |
-| PowerShell says `npm.ps1` (or `npx.ps1`) "cannot be loaded because running scripts is disabled on this system" | Windows' script execution policy blocks npm's PowerShell wrapper. Use `npm.cmd` and `npx.cmd` instead, for example `npm.cmd ci`, `npm.cmd start`, and `npx.cmd expo start -c`. They do exactly the same thing. |
+| `npm.cmd ci` / `npm ci` fails | Check `node --version` (22.13+ or 24.3+) and run the command inside `backend` or `frontend`, not the project root. |
+| PowerShell says `npm.ps1` (or `npx.ps1`) "cannot be loaded because running scripts is disabled on this system" | Windows' script execution policy blocks npm's PowerShell wrapper. Use `npm.cmd` and `npx.cmd`, as shown in the Windows commands in this README, for example `npm.cmd ci`, `npm.cmd start`, and `npx.cmd expo start -c`. They do exactly the same thing. |
 
 ## Project Structure
 
