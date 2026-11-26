@@ -1,0 +1,5 @@
+# Project development gitignore placeholder
+node_modules/
+.env
+.env.*
+!.env.example

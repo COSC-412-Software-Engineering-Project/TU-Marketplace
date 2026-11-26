@@ -1,0 +1,443 @@
+{
+  "info": {
+    "name": "TU Marketplace — R3 Listings API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Endpoints 0–10. Set baseUrl (http://<laptop-IP>:3000/api/v1), token (npm run get-token), supabaseUrl, userId, listingId."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "https://<project-ref>.supabase.co"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "listingId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "1 Me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 Categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/categories",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "categories"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 Meetup locations",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/meetup-locations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "meetup-locations"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 Listings (browse)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 Listings (search + category)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings?q=lamp&category=Dorm Supplies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "lamp"
+            },
+            {
+              "key": "category",
+              "value": "Dorm Supplies"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 Listings (bad category → 400)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings?category=All",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "All"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 Listing by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/{{listingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "{{listingId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 Listing bad id → 400",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "abc"
+          ]
+        }
+      }
+    },
+    {
+      "name": "6 My listings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/me/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "me",
+            "listings"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7 Create listing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Mini Fridge\",\n  \"description\": \"Works perfectly.\",\n  \"price\": 45.5,\n  \"category\": \"Dorm Supplies\",\n  \"condition\": \"Good\",\n  \"images\": [\n    \"{{supabaseUrl}}/storage/v1/object/public/listing-images/{{userId}}/<uuid>.jpg\"\n  ],\n  \"preferredMeetupLocation\": \"West Village\",\n  \"contactEmail\": \"me@students.towson.edu\",\n  \"contactPhone\": null\n}"
+        }
+      }
+    },
+    {
+      "name": "7 Create with no photos → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Mini Fridge\",\n  \"description\": \"Works perfectly.\",\n  \"price\": 45.5,\n  \"category\": \"Dorm Supplies\",\n  \"condition\": \"Good\",\n  \"images\": [],\n  \"preferredMeetupLocation\": \"West Village\",\n  \"contactEmail\": \"me@students.towson.edu\",\n  \"contactPhone\": null\n}"
+        }
+      }
+    },
+    {
+      "name": "8 Edit listing",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/{{listingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "{{listingId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Mini Fridge\",\n  \"description\": \"Works perfectly.\",\n  \"price\": 45.5,\n  \"category\": \"Dorm Supplies\",\n  \"condition\": \"Good\",\n  \"images\": [\n    \"{{supabaseUrl}}/storage/v1/object/public/listing-images/{{userId}}/<uuid>.jpg\"\n  ],\n  \"preferredMeetupLocation\": \"West Village\",\n  \"contactEmail\": \"me@students.towson.edu\",\n  \"contactPhone\": null\n}"
+        }
+      }
+    },
+    {
+      "name": "9 Mark Sold",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/{{listingId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "{{listingId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Sold\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9 Make Available → 400",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/{{listingId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "{{listingId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Available\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10 Delete listing",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/listings/{{listingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings",
+            "{{listingId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "No token → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "listings"
+          ]
+        }
+      }
+    }
+  ]
+}
