@@ -30,17 +30,22 @@ TU Marketplace is a mobile marketplace application designed for the Towson Unive
 
 ## Screenshots
 
-<!--
-To add a screenshot: save the image in the screenshots/ folder (for example screenshots/home.png),
-then replace the placeholder text in a cell with an image tag such as:
-<img src="screenshots/home.png" alt="Home screen" width="220">
--->
+Screenshots from an iPhone running the app in Expo Go.
 
-| Home / Available Listings | Search and Filters | Create Listing |
-|:---:|:---:|:---:|
-| [Home Screen Screenshot – Coming Soon] | [Search and Filters Screenshot – Coming Soon] | [Create Listing Screenshot – Coming Soon] |
-| **My Listings** | **Suggested for You** | **Login / Registration** |
-| [My Listings Screenshot – Coming Soon] | [Suggested for You Screenshot – Coming Soon] | [Login Screenshot – Coming Soon] |
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="screenshots/login.webp" alt="Log in screen" width="200"><br><b>Log In</b></td>
+    <td align="center" valign="top"><img src="screenshots/home.webp" alt="Home screen with available listings" width="200"><br><b>Home / Available Listings</b></td>
+    <td align="center" valign="top"><img src="screenshots/category-filter.webp" alt="Listings filtered by the Electronics category" width="200"><br><b>Category Filter</b></td>
+    <td align="center" valign="top"><img src="screenshots/suggested.webp" alt="Suggested for You recommendations" width="200"><br><b>Suggested for You</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="screenshots/create-listing.webp" alt="Create Listing form" width="200"><br><b>Create Listing</b></td>
+    <td align="center" valign="top"><img src="screenshots/photo-upload.webp" alt="Listing photo, meetup location, and automatic contact email" width="200"><br><b>Photo Upload and Contact</b></td>
+    <td align="center" valign="top"><img src="screenshots/my-listings.webp" alt="My Listings with a sold and an available listing" width="200"><br><b>My Listings</b></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Technologies Used
 
@@ -64,7 +69,7 @@ Install these on the computer that will run the project:
 | **Expo Go** (on your phone) | Runs the app. Install the current version from the App Store or Google Play. | <https://expo.dev/go> |
 | VS Code (optional) | Any code editor works. | <https://code.visualstudio.com/> |
 
-Check the installations in PowerShell:
+Check the installations in PowerShell (Windows) or Terminal (macOS):
 
 ```powershell
 node --version   # should print v22.x (22.13 or later) or v24.x (24.3 or later)
@@ -74,7 +79,7 @@ git --version
 
 ## Installation
 
-**1. Clone the repository** (PowerShell):
+**1. Clone the repository.** The commands in this section are the same in PowerShell (Windows) and Terminal (macOS):
 
 ```powershell
 git clone https://github.com/COSC-412-Software-Engineering-Project/TU-Marketplace.git
@@ -112,15 +117,19 @@ Copy-Item backend\.env.example backend\.env
 Copy-Item frontend\.env.example frontend\.env
 ```
 
-**2. Find your computer's local IPv4 address.** The phone reaches the backend through this address.
+On macOS (Terminal):
 
-```powershell
-ipconfig
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Look under your active Wi-Fi adapter for **IPv4 Address**, for example `192.168.1.23`. It changes when you switch networks.
+**2. Find your computer's local IPv4 address.** The phone reaches the backend through this address. It changes when you switch networks.
 
-**3. Edit `backend\.env`** (for example with `notepad backend\.env`):
+- **Windows:** run `ipconfig` and look under your active Wi-Fi adapter for **IPv4 Address**, for example `192.168.1.23`.
+- **macOS:** run `ipconfig getifaddr en0`, which prints the Wi-Fi address. If it prints nothing, try `ipconfig getifaddr en1`, or check System Settings → Wi-Fi → Details.
+
+**3. Edit `backend\.env`** (for example with `notepad backend\.env` on Windows or `open -e backend/.env` on macOS):
 
 ```ini
 PORT=3000
@@ -157,9 +166,9 @@ The OpenAI key is a private credential: it belongs only in `backend\.env` and is
 
 ## Running the Application
 
-The backend and the Expo server run at the same time, each in its own PowerShell window. **Your phone and computer must be on the same Wi-Fi network.**
+The backend and the Expo server run at the same time, each in its own terminal window (PowerShell on Windows, Terminal on macOS; the commands below are the same on both). **Your phone and computer must be on the same Wi-Fi network.**
 
-1. **Complete** [Installation](#installation) and [Environment Variables](#environment-variables). Each new PowerShell window opens in your home folder, so first go to the project root, for example `cd C:\path\to\TU-Marketplace`.
+1. **Complete** [Installation](#installation) and [Environment Variables](#environment-variables). Each new terminal window opens in your home folder, so first go to the project root, for example `cd C:\path\to\TU-Marketplace` (Windows) or `cd ~/path/to/TU-Marketplace` (macOS).
 2. **Start the backend** (terminal 1, from the project root):
 
    ```powershell
@@ -167,7 +176,7 @@ The backend and the Expo server run at the same time, each in its own PowerShell
    npm start
    ```
 
-   It prints `TU Marketplace API listening on port 3000` and the `Network:` address to use in `EXPO_PUBLIC_API_URL`. If Windows Firewall asks, allow Node.js on **Private networks**. Leave this window open.
+   It prints `TU Marketplace API listening on port 3000` and the `Network:` address to use in `EXPO_PUBLIC_API_URL`. If Windows Firewall asks, allow Node.js on **Private networks**; if macOS asks whether `node` may accept incoming connections, click **Allow**. Leave this window open.
 3. **Check the backend from your phone.** In the phone's browser, open `http://<your-IPv4-address>:3000/api/v1/health`. You should see `{"status":"ok"}`. If the page does not load, see [Troubleshooting](#troubleshooting) before continuing.
 4. **Start the app server** (terminal 2, from the project root):
 
@@ -205,7 +214,7 @@ Automated tests, from the project root (these use simulated data and do not cont
 ```powershell
 cd backend
 npm test
-cd ..\frontend
+cd ../frontend
 npm test
 npx tsc --noEmit
 cd ..
@@ -217,13 +226,14 @@ cd ..
 |---|---|
 | QR code does not open the app | Make sure the phone and computer share a Wi-Fi network and Expo Go is up to date, or try `npx expo start --tunnel` (Expo may offer to install a tunnel package the first time; this only affects loading the app, not the backend). |
 | "Couldn't load listings" or "Can't reach TU Marketplace" | The phone cannot reach the backend. Check that the backend window is still running, then repeat step 3 of Running the Application. |
-| Health check does not load on the phone | Re-run `ipconfig` and update `EXPO_PUBLIC_API_URL` if your IP changed. Allow Node.js through Windows Firewall on Private networks. On campus Wi-Fi, try a phone hotspot. |
+| Health check does not load on the phone | Find your IP address again (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS) and update `EXPO_PUBLIC_API_URL` if it changed. Allow Node.js through the firewall (Windows: Private networks). On campus Wi-Fi, try a phone hotspot. |
 | App still uses old settings | After editing `frontend\.env`, stop Expo (`Ctrl+C`) and restart with `npx expo start -c`. Restart the backend after editing `backend\.env`. |
 | "Your session has expired. Log in again." on every screen | `backend\.env` has missing or wrong Supabase values. They must match `frontend\.env`. Then restart the backend. |
 | "Login is not configured" | `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_SUPABASE_ANON_KEY` is empty in `frontend\.env`. |
 | "Verify your email first" | Open the verification link from the registration email (check spam), then log in again. Use the Resend button if needed. |
-| Suggested for You says "Showing results for your recent searches." | `OPENAI_API_KEY` is empty or the AI request failed. The feature uses your searches directly instead; this is expected without a key. |
+| Suggested for You says "Search for something to get recommendations." | You have no searches yet. On Available Items, search for a word of 2 or more characters, then open Suggested for You again. If `OPENAI_API_KEY` is empty or the AI request fails, recommendations still appear but use only your search words, so there may be fewer of them. |
 | `npm ci` fails | Check `node --version` (22.13+ or 24.3+) and run the command inside `backend` or `frontend`, not the project root. |
+| PowerShell says `npm.ps1` (or `npx.ps1`) "cannot be loaded because running scripts is disabled on this system" | Windows' script execution policy blocks npm's PowerShell wrapper. Use `npm.cmd` and `npx.cmd` instead, for example `npm.cmd ci`, `npm.cmd start`, and `npx.cmd expo start -c`. They do exactly the same thing. |
 
 ## Project Structure
 
