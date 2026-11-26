@@ -27,6 +27,7 @@ import {
   userMessage,
   type Recommendations,
 } from "../api";
+import { useAuth } from "../auth/AuthProvider";
 import { ListingCard } from "../listings/ListingCard";
 import { ListingDetails } from "../listings/ListingDetails";
 import { ListingForm } from "../listings/ListingForm";
@@ -63,6 +64,10 @@ export default function HomeScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [errorNotice, setErrorNotice] = useState("");
+  // Session from Supabase Auth (src/auth/AuthProvider.tsx); Profile shows the email and Log out.
+  const auth = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const feedRequest = useRef(0);
   const selected =
@@ -239,6 +244,17 @@ export default function HomeScreen() {
       setErrorNotice(
         userMessage(error, "Couldn't delete this listing. Try again."),
       );
+    }
+  }
+
+  /** UC-12: on success the auth gate shows the login screen; on failure the student stays logged in. */
+  async function logOut() {
+    setLogoutError("");
+    setLoggingOut(true);
+    const result = await auth.signOut();
+    if (result.error) {
+      setLogoutError(result.error);
+      setLoggingOut(false);
     }
   }
 
@@ -507,11 +523,32 @@ export default function HomeScreen() {
               <View style={styles.placeholder}>
                 <Ionicons name="person-circle-outline" size={54} color="#777" />
                 <Text style={styles.placeholderTitle}>Student profile</Text>
-                <Text style={styles.placeholderText}>
-                  You are using a mock student account. Sign in and Towson
-                  verification will be connected later.
-                </Text>
+                {auth.status === "signedIn" ? (
+                  <Text style={styles.placeholderText}>
+                    Signed in as {auth.user?.email}
+                  </Text>
+                ) : (
+                  <Text style={styles.placeholderText}>
+                    You are using a mock student account. Add the Supabase
+                    settings to frontend/.env to sign in with Towson.
+                  </Text>
+                )}
               </View>
+              {auth.status === "signedIn" ? (
+                <View style={{ gap: 10 }}>
+                  {logoutError ? (
+                    <Text accessibilityRole="alert" style={ui.error}>
+                      {logoutError}
+                    </Text>
+                  ) : null}
+                  <Action
+                    secondary
+                    label={loggingOut ? "Logging out…" : "Log out"}
+                    disabled={loggingOut}
+                    onPress={() => void logOut()}
+                  />
+                </View>
+              ) : null}
             </>
           )}
         </ScrollView>
