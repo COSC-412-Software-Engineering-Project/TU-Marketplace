@@ -1,1 +1,12 @@
 # Project development gitignore placeholder
+# frontend/ has its own .gitignore for Expo-specific files.
+
+# Environment files (may contain secrets such as Supabase or API keys)
+.env
+.env.*
+!.env.example
+
+# Dependencies and OS files, anywhere in the repo
+node_modules/
+.DS_Store
+Thumbs.db
