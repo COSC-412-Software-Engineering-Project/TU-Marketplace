@@ -22,5 +22,21 @@ export function isMockApi(): boolean {
   return getApiBaseUrl() === '';
 }
 
+/**
+ * Supabase project URL and publishable (anon) key (contract §11). Both are public values protected
+ * by RLS. Empty strings when unset; `isSupabaseConfigured()` says whether login can work.
+ */
+export function getSupabaseConfig(): { url: string; anonKey: string } {
+  return {
+    url: (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''),
+    anonKey: (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').trim(),
+  };
+}
+
+export function isSupabaseConfigured(): boolean {
+  const { url, anonKey } = getSupabaseConfig();
+  return url !== '' && anonKey !== '';
+}
+
 /** Client-side request timeout. */
 export const REQUEST_TIMEOUT_MS = 15_000;
