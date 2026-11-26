@@ -27,12 +27,27 @@ export type ListingDraft = Omit<ListingInput, 'price' | 'category' | 'condition'
 };
 export type FormErrors = Partial<Record<keyof ListingDraft, string>>;
 export const MOCK_USER_ID = 'student-demo';
+/** FL-1: every listing has 1 to 4 photos. */
+export const MAX_LISTING_PHOTOS = 4;
 
 export function toDraft(listing?: Listing): ListingDraft {
   return listing ? { ...listing, price: String(listing.price), images: [...listing.images] } : {
     title: '', description: '', price: '', category: '', condition: '', images: [],
     preferredMeetupLocation: '', contactEmail: '', contactPhone: '',
   };
+}
+
+/**
+ * The contact email a listing form uses, read-only: a new listing gets the signed-in student's
+ * Towson email; an edit keeps the email already saved on the listing (possibly none).
+ */
+export function contactEmailFor(listing: Listing | undefined, accountEmail: string): string {
+  return listing ? listing.contactEmail ?? '' : accountEmail;
+}
+
+/** The draft as it will be validated and submitted: with a locked email, that email always wins. */
+export function lockContactEmail(draft: ListingDraft, lockedEmail: string | undefined): ListingDraft {
+  return lockedEmail === undefined ? draft : { ...draft, contactEmail: lockedEmail };
 }
 
 export function validateDraft(draft: ListingDraft): FormErrors {
@@ -46,6 +61,7 @@ export function validateDraft(draft: ListingDraft): FormErrors {
   if (!CONDITIONS.some(value => value === draft.condition)) errors.condition = 'Select an item condition.';
   if (!LOCATIONS.some(value => value === draft.preferredMeetupLocation)) errors.preferredMeetupLocation = 'Select a preferred meetup location.';
   if (!draft.images.length || draft.images.some(uri => !uri.trim())) errors.images = 'Add at least one photo.';
+  else if (draft.images.length > MAX_LISTING_PHOTOS) errors.images = `You can add up to ${MAX_LISTING_PHOTOS} photos.`;
   const email = draft.contactEmail?.trim() ?? '';
   const phone = draft.contactPhone?.trim() ?? '';
   if (!email && !phone) errors.contactEmail = 'Provide an email address or phone number.';

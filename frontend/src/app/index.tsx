@@ -68,6 +68,8 @@ export default function HomeScreen() {
   const auth = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  // New listings use the signed-in student's email as their read-only contact email.
+  const accountEmail = auth.status === "signedIn" ? auth.user?.email || undefined : undefined;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const feedRequest = useRef(0);
   const selected =
@@ -182,10 +184,24 @@ export default function HomeScreen() {
   async function save(input: ListingInput) {
     setNotice("");
     setErrorNotice("");
-    const images = await prepareImagesForSave(input.images);
-    const payload = { ...input, images };
+    // Upload new photos first (contract §8.1). If any upload fails this throws, the form shows the
+    // error under Photos, and no listing is created or changed.
+    const prepared = await prepareImagesForSave(input.images);
+    const payload = { ...input, images: prepared.images };
+    let saved: Listing;
+    try {
+      saved = editing
+        ? await api.updateListing(editing.id, payload)
+        : await api.createListing(payload);
+    } catch (error) {
+      // Express answered with an error, so the listing was not saved and the photos uploaded just
+      // now are unused: remove them (best effort; retrying uploads the local photos again). After a
+      // timeout or network error the save may still have succeeded, so the photos are kept.
+      if (isApiError(error) && error.status >= 400) void prepared.discardUploads();
+      throw error;
+    }
     if (editing) {
-      const updated = await api.updateListing(editing.id, payload);
+      const updated = saved;
       setMine((previous) =>
         previous.map((item) => (item.id === updated.id ? updated : item)),
       );
@@ -196,7 +212,7 @@ export default function HomeScreen() {
       );
       setNotice("Listing updated.");
     } else {
-      const created = await api.createListing(payload);
+      const created = saved;
       setMine((previous) => [
         created,
         ...previous.filter((item) => item.id !== created.id),
@@ -286,6 +302,7 @@ export default function HomeScreen() {
             <ListingForm
               key={editing.id}
               listing={editing}
+              accountEmail={accountEmail}
               onSave={save}
               onCancel={() => setEditingId(null)}
             />
@@ -298,6 +315,7 @@ export default function HomeScreen() {
           ) : tab === "Create" ? (
             <ListingForm
               key="create"
+              accountEmail={accountEmail}
               onSave={save}
               onCancel={() => goTab("Home")}
             />

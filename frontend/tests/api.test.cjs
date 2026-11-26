@@ -9,7 +9,6 @@ const { ApiError, parseErrorResponse, userMessage } = require('../src/api/errors
 const { fromApiListing, toApiListingInput, fromApiRecommendations } = require('../src/api/mappers.ts');
 const { httpApi } = require('../src/api/http.ts');
 const { createMockApi } = require('../src/api/mock.ts');
-const { prepareImagesForSave } = require('../src/api/uploads.ts');
 const { setAuthSessionProvider } = require('../src/api/auth.ts');
 const { isMockApi } = require('../src/api/config.ts');
 const { initialListings } = require('../src/listings/mock-data.ts');
@@ -223,13 +222,6 @@ test('network failures and missing configuration become ApiErrors', async () => 
   await assert.rejects(httpApi.getListings(), error => error.code === 'NETWORK_ERROR' && error.status === 0);
   delete process.env.EXPO_PUBLIC_API_URL;
   await assert.rejects(httpApi.getListings(), error => error.code === 'CONFIG_ERROR');
-});
-
-test('prepareImagesForSave: HTTP mode keeps https photos and refuses local URIs under "images"', async () => {
-  assert.deepEqual(await prepareImagesForSave(['https://images.unsplash.com/a.jpg']), ['https://images.unsplash.com/a.jpg']);
-  await assert.rejects(prepareImagesForSave(['file:///photo.jpg']), error => error.code === 'UPLOAD_NOT_AVAILABLE' && Boolean(error.fields.images));
-  process.env.EXPO_PUBLIC_USE_MOCK_API = 'true';
-  assert.deepEqual(await prepareImagesForSave(['file:///photo.jpg']), ['file:///photo.jpg']);
 });
 
 // ---- mock mode --------------------------------------------------------------------------

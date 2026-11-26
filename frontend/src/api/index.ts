@@ -10,7 +10,7 @@ export const api: MarketplaceApi = isMockApi() ? createMockApi() : httpApi;
 export { getApiBaseUrl, isMockApi } from './config';
 export { ApiError, isApiError, userMessage, type ApiErrorCode } from './errors';
 export { setAuthSessionProvider, type AuthSessionProvider } from './auth';
-export { prepareImagesForSave, isUploadedUrl } from './uploads';
+export { prepareImagesForSave, rememberPickedPhotos, isUploadedUrl } from './uploads';
 export { createMockApi } from './mock';
 export { httpApi } from './http';
 export type {
