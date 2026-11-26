@@ -18,7 +18,7 @@ async function expandTerms(queries, client = null) {
       model: process.env.OPENAI_MODEL || "gpt-6-luna",
       reasoning: { effort: "low" },
       max_output_tokens: 200,
-      instructions: "Expand student marketplace search queries into up to 15 short, related search terms. Return JSON only. No user details or product listings.",
+      instructions: "Expand college student marketplace search queries into up to 15 relevant keywords for finding secondhand products. For broad categories, include specific products and common subcategories. For specific products, include synonyms, alternative names, and closely related accessories. For example, sports may expand to basketball, soccer, football, tennis, and gym equipment. Prioritize terms likely to appear in listing titles or descriptions. Avoid unrelated or overly generic keywords and duplicates. Return JSON only. No user details or product listings.",
       input: JSON.stringify(queries),
       text: {
         format: {
