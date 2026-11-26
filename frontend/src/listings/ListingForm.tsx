@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { CATEGORIES, CONDITIONS, LOCATIONS, Listing, ListingDraft, ListingInput, FormErrors, parseDraft, toDraft, validateDraft } from './model';
 import { Action, ListingPhoto, ui } from './ui';
 import { styles } from './styles';
+import { isApiError, userMessage } from '../api/errors';
 
 function Dropdown<T extends string>({ label, options, value, onChange, error }: {
   label: string; options: readonly T[]; value: T | ''; onChange: (value: T) => void; error?: string;
@@ -42,12 +43,14 @@ function Field({ label, error, ...props }: TextInputProps & { label: string; err
 }
 
 export function ListingForm({ listing, onSave, onCancel }: {
-  listing?: Listing; onSave: (input: ListingInput) => void; onCancel: () => void;
+  listing?: Listing; onSave: (input: ListingInput) => Promise<void> | void; onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(() => toDraft(listing));
   const [errors, setErrors] = useState<FormErrors>({});
   const [photoError, setPhotoError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const saving = useRef(false);
   function update<K extends keyof ListingDraft>(field: K, value: ListingDraft[K]) {
     setDraft(previous => ({ ...previous, [field]: value }));
@@ -72,16 +75,26 @@ export function ListingForm({ listing, onSave, onCancel }: {
     setPhotoError('');
     update('images', draft.images.filter((_, position) => position !== index));
   }
-  function submit() {
+  async function submit() {
     if (saving.current) return;
     Keyboard.dismiss();
     const nextErrors = validateDraft(draft);
     setErrors(nextErrors);
     setSubmitted(true);
+    setSaveError('');
     const input = parseDraft(draft);
     if (!input) return;
     saving.current = true;
-    onSave(input);
+    setIsSaving(true);
+    try {
+      await onSave(input); // on success the parent closes this form
+    } catch (error) {
+      // Unlock so the student can fix the problem and try again.
+      saving.current = false;
+      setIsSaving(false);
+      if (isApiError(error) && error.fields) setErrors(error.fields);
+      else setSaveError(userMessage(error, 'Could not save your listing. Try again.'));
+    }
   }
   return <>
     <Text style={styles.headline}>{listing ? 'Edit Listing' : 'Create Listing'}</Text>
@@ -116,8 +129,9 @@ export function ListingForm({ listing, onSave, onCancel }: {
       <Text style={ui.error}>Please fix the following before saving:</Text>
       {Object.entries(errors).filter(([, value]) => value).map(([field, value]) => <Text key={field} style={ui.error}>• {value}</Text>)}
     </View>}
+    {saveError ? <Text accessibilityRole="alert" style={[ui.error, { marginBottom: 12 }]}>{saveError}</Text> : null}
     <View style={{ gap: 10 }}>
-      <Action label={listing ? 'Save Changes' : 'Create Listing'} onPress={submit} />
+      <Action label={isSaving ? 'Saving…' : listing ? 'Save Changes' : 'Create Listing'} disabled={isSaving} onPress={() => void submit()} />
       <Action secondary label="Cancel" onPress={onCancel} />
     </View>
   </>;
