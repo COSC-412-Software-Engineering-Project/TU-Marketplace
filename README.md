@@ -30,17 +30,22 @@ TU Marketplace is a mobile marketplace application designed for the Towson Unive
 
 ## Screenshots
 
-<!--
-To add a screenshot: save the image in the screenshots/ folder (for example screenshots/home.png),
-then replace the placeholder text in a cell with an image tag such as:
-<img src="screenshots/home.png" alt="Home screen" width="220">
--->
+Screenshots from an iPhone running the app in Expo Go.
 
-| Home / Available Listings | Search and Filters | Create Listing |
-|:---:|:---:|:---:|
-| [Home Screen Screenshot – Coming Soon] | [Search and Filters Screenshot – Coming Soon] | [Create Listing Screenshot – Coming Soon] |
-| **My Listings** | **Suggested for You** | **Login / Registration** |
-| [My Listings Screenshot – Coming Soon] | [Suggested for You Screenshot – Coming Soon] | [Login Screenshot – Coming Soon] |
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="screenshots/login.webp" alt="Log in screen" width="200"><br><b>Log In</b></td>
+    <td align="center" valign="top"><img src="screenshots/home.webp" alt="Home screen with available listings" width="200"><br><b>Home / Available Listings</b></td>
+    <td align="center" valign="top"><img src="screenshots/category-filter.webp" alt="Listings filtered by the Electronics category" width="200"><br><b>Category Filter</b></td>
+    <td align="center" valign="top"><img src="screenshots/suggested.webp" alt="Suggested for You recommendations" width="200"><br><b>Suggested for You</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="screenshots/create-listing.webp" alt="Create Listing form" width="200"><br><b>Create Listing</b></td>
+    <td align="center" valign="top"><img src="screenshots/photo-upload.webp" alt="Listing photo, meetup location, and automatic contact email" width="200"><br><b>Photo Upload and Contact</b></td>
+    <td align="center" valign="top"><img src="screenshots/my-listings.webp" alt="My Listings with a sold and an available listing" width="200"><br><b>My Listings</b></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Technologies Used
 
