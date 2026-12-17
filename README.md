@@ -192,14 +192,6 @@ The OpenAI key is a private credential: it belongs only in `backend\.env` and is
 
 > **Instructor setup:** our team provides the Supabase project URL and publishable key separately, along with credentials for an authorized demo account if needed. Registration only accepts `@students.towson.edu` addresses, so the demo account is the way to log in without a student email. No credentials are stored in this repository.
 
-## Supabase Configuration
-EXPO_PUBLIC_SUPABASE_URL=<supabase-project-url>
-EXPO_PUBLIC_SUPABASE_ANON_KEY=<supabase-publishable-key>
-
-## Demo Account
-Email: <demo-account-email>
-Password: <demo-account-password>
-
 ## Running the Application
 
 The backend and the Expo server run at the same time, each in its own terminal window (PowerShell on Windows, Terminal on macOS; each step shows both versions). **Your phone and computer must be on the same Wi-Fi network.**
